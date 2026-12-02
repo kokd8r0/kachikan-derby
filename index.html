@@ -133,6 +133,47 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:#fff;ba
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15px}
 .chk input{width:22px;height:22px;accent-color:var(--turf)}
 .x.warnx{width:auto;padding:0 12px;background:var(--red);border-color:var(--red);color:#fff;font-weight:900;font-size:14px}
+.noanim *{animation:none!important}
+.tickets .tk{animation:drop .45s both;animation-delay:calc(2.2s + var(--i,0)*.35s)}
+.tk .stamp{animation:pop .5s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(2.45s + var(--i,0)*.35s)}
+@keyframes pop{from{opacity:0;transform:rotate(-8deg) scale(2.2)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
+.banner{position:fixed;left:50%;top:38%;z-index:41;transform:translate(-50%,-50%);text-align:center;pointer-events:none;background:var(--board);color:#fff;border-radius:20px;padding:16px 26px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:bannerIn 1.8s both;max-width:92vw}
+.banner span{display:block;font-weight:900;font-size:15px;opacity:.9}
+.banner b{display:block;font:clamp(30px,10vw,48px)/1.15 "Dela Gothic One",sans-serif;color:var(--gold)}
+.banner.hot{background:var(--red)}.banner.hot b{color:#fff}
+@keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}25%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+.chatbtn{position:fixed;right:16px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:30;width:54px;height:54px;border-radius:50%;border:0;background:var(--turf);color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer}
+.chatbtn .badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font:900 12px/22px "Zen Kaku Gothic New",sans-serif;padding:0 6px}
+.bubbles{position:fixed;left:12px;right:12px;top:72px;z-index:35;display:grid;gap:6px;justify-items:start;pointer-events:none}
+.bub{max-width:86%;background:var(--card);border:2px solid var(--turf);border-radius:16px 16px 16px 4px;padding:6px 12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.15);animation:bub 4.2s both;overflow-wrap:anywhere}
+.bub span{display:block;font-size:12px;color:var(--turf);font-weight:900}
+@keyframes bub{0%{opacity:0;transform:translateY(-8px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--card);border-top:2px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));max-height:62vh;display:flex;flex-direction:column}
+.sheet[hidden]{display:none}
+.sheethead{display:flex;align-items:center;justify-content:space-between;font-size:18px}
+.chatlog{flex:1;overflow-y:auto;min-height:120px;margin:8px 0;display:grid;gap:4px;align-content:start}
+.chatlog p{margin:0;padding:6px 10px;border-radius:12px;background:var(--bg);overflow-wrap:anywhere}
+.chatlog p b{color:var(--turf);margin-right:8px}
+.chatform{display:flex;gap:8px}
+@media(prefers-reduced-motion:reduce){.bub,.banner{animation:none}}
+.comment{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 22%,var(--card));font-weight:900;font-size:17px;animation:drop .5s both;animation-delay:2.1s}
+.comment:empty{display:none}
+.track{display:grid;gap:8px;margin-top:10px}
+.lane{display:grid;grid-template-columns:minmax(0,5.5em) minmax(0,1fr) auto;align-items:center;gap:8px}
+.ln{font-weight:900;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln small{font-weight:700;color:var(--sub)}
+.rail{position:relative;height:42px;border-radius:10px;background:repeating-linear-gradient(90deg,var(--turf) 0 22px,color-mix(in srgb,var(--turf) 85%,#000) 22px 44px);box-shadow:inset 0 3px 0 rgba(255,255,255,.35)}
+.rail::after{content:"";position:absolute;right:6px;top:4px;bottom:4px;width:4px;background:repeating-linear-gradient(#fff 0 6px,#222 6px 12px);border-radius:2px}
+.horse{position:absolute;top:3px}
+.horse .gate{box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.lp{font:20px "Dela Gothic One",sans-serif;white-space:nowrap;min-width:3.6em;text-align:right}
+.lp small{font-size:12px}
+.lp i{display:block;font:900 12px "Zen Kaku Gothic New",sans-serif;color:var(--red);font-style:normal}
+.bar{gap:6px;padding:8px 12px}
+.logo{font-size:18px;white-space:nowrap;overflow:hidden;min-width:0}
+.logo small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{min-height:36px;padding:0 10px;font-size:13px;flex:none}
 @media(prefers-reduced-motion:reduce){.runner,.brow{animation:none}}
 </style>
 </head>
@@ -297,21 +338,82 @@ function scoreHTML(players,me){
   let rank=0,prev=null;
   return `<div class="score">${list.map((p,k)=>{if(p.s!==prev){rank=k+1;prev=p.s}return `<div class="srow ${rank===1&&p.s>0?"top":""}"><span class="n">${rank}</span><div><b>${esc(p.n)}</b>${p.i===me?`<span class="sub">（あなた）</span>`:""}<div class="bar2" style="width:${Math.max(2,p.s/mx*100)}%"></div></div><span class="pt">${p.s}点</span></div>`}).join("")}</div>`;
 }
+function commentFor(st,gain){
+  const par=parentOf(st),pn=st.players[par].n,ot=others(st),nm=i=>st.players[i].n;
+  const r=ot.map(i=>({i,k:st.preds[i]?judge(st.preds[i],st.ans)[0]:"",g:gain[i]}));
+  const pit=r.filter(x=>x.k==="ぴったり！"),zen=r.filter(x=>x.k==="ぜんぶ入り");
+  if(pit.length>1)return `ぴったりが${pit.length}人！ ${pn}さんの気持ち、バレバレ！`;
+  if(pit.length)return `${nm(pit[0].i)}さん、ぴったり的中！ ${pn}さんのこと分かりすぎ！`;
+  if(r.length&&r.every(x=>x.g===0))return `全員はずれ！ ${pn}さんの価値観、だれにも読めない！`;
+  const one=r.filter(x=>st.preds[x.i]&&st.preds[x.i][0]===st.ans[0]);
+  if(one.length===1)return `${pn}さんの1位を当てたのは${nm(one[0].i)}さんだけ！`;
+  if(zen.length)return `${zen.map(x=>nm(x.i)).join("・")}さん、3つとも入ってた！ おしい！`;
+  const mx=Math.max(...r.map(x=>x.g));const best=r.filter(x=>x.g===mx);
+  return mx>0?`このターンのトップは${best.map(x=>nm(x.i)).join("・")}さん（+${mx}点）`:"";
+}
+function trackHTML(st,me,gain){const mx=Math.max(1,...st.players.map(p=>p.s));
+  const order=st.players.map((p,i)=>({n:p.n,s:p.s,i,g:gain?gain[i]:0})).sort((a,b)=>b.s-a.s);
+  return `<div class="track">${order.map(p=>{const to=p.s/mx*100,fr=(p.s-p.g)/mx*100;
+    return `<div class="lane"><span class="ln">${esc(p.n)}${p.i===me?"<small>（あなた）</small>":""}</span><div class="rail"><span class="horse" data-from="${fr}" data-to="${to}" style="left:calc(${to}% * .86)">${gate(p.i)}</span></div><span class="lp">${p.s}<small>点</small>${p.g?`<i>+${p.g}</i>`:""}</span></div>`}).join("")}</div>`}
+let muted=store.get("kd-mute",false),ac=null;
+function snd(type,at){if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();const t=ac.currentTime+(at||0);
+  const tone=(f,d,st,ty,v)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty||"sine";o.frequency.value=f;g.gain.setValueAtTime(0.0001,t+st);g.gain.linearRampToValueAtTime(v||.14,t+st+.01);g.gain.exponentialRampToValueAtTime(.0001,t+st+d);o.connect(g).connect(ac.destination);o.start(t+st);o.stop(t+st+d+.05)};
+  if(type==="tick"){tone(660,.1,0,"triangle");tone(990,.12,.06,"triangle",.1)}
+  if(type==="stamp")tone(196,.16,0,"square",.07);
+  if(type==="fan")[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i>3?.5:.22,i*.11,"triangle",.13));
+  if(type==="small")[659,880].forEach((f,i)=>tone(f,.2,i*.1,"triangle",.11));
+  if(type==="boo"){tone(180,.45,0,"sawtooth",.07);tone(130,.6,.3,"sawtooth",.07)}
+  if(type==="gallop")for(let i=0;i<6;i++)tone(i%2?140:110,.06,i*.13,"square",.05);
+}catch(e){}}
+document.addEventListener("pointerdown",()=>{if(!muted){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){}}},{passive:true});
+function horses(anim){document.querySelectorAll(".horse").forEach(h=>{const fr=+h.dataset.from,to=+h.dataset.to;
+  if(!anim){h.style.transition="none";h.style.left=`calc(${to}% * .86)`;return}
+  h.style.transition="none";h.style.left=`calc(${fr}% * .86)`;void h.offsetWidth;
+  setTimeout(()=>{h.style.transition="left 1.6s cubic-bezier(.3,.1,.2,1)";h.style.left=`calc(${to}% * .86)`},3200)})}
+let fxKey="";
+function showReveal(html,st,me){const key=st.round+"|"+st.topic.q+"|"+(N?N.code:"L");const seen=fxKey===key;
+  app.classList.toggle("noanim",seen);app.innerHTML=html;const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;horses(!seen&&!rm);if(!seen){fxKey=key;revealFx(st,me)}}
+function revealFx(st,me){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const par=parentOf(st),res=others(st).map(pi=>({pi,r:st.preds[pi]?judge(st.preds[pi],st.ans):["",0]}));
+  const big=res.filter(x=>x.r[0]==="ぴったり！"),mid=res.filter(x=>x.r[0]==="ぜんぶ入り");
+  const after=st.players.map(p=>p.s),gain=st.players.map((p,i)=>{const x=res.find(y=>y.pi===i);return x?x.r[1]:0}),before=after.map((s,i)=>s-gain[i]);
+  const top=a=>{const m=Math.max(...a);return m>0?a.map((s,i)=>s===m?i:-1).filter(i=>i>=0):[]};
+  const tb=top(before),ta=top(after),newTop=ta.filter(i=>!tb.includes(i));
+  const msgs=[];
+  if(big.length)msgs.push([big.map(x=>st.players[x.pi].n).join("・")+"さん","ぴったり！",1]);
+  else if(mid.length)msgs.push([mid.map(x=>st.players[x.pi].n).join("・")+"さん","ぜんぶ入り！",0]);
+  if(newTop.length&&tb.length)msgs.push([ta.map(i=>st.players[i].n).join("・")+"さん","首位交代！",0]);
+  if(!big.length&&!mid.length&&res.length&&res.every(x=>x.r[1]===0))msgs.push(["",`全員はずれ！`,0]);
+  const t0=2300;
+  [0,.7,1.4].forEach(d=>snd("tick",d));others(st).forEach((pi,i)=>{if(st.preds[pi])snd("stamp",2.45+i*.35)});snd("gallop",3.2);
+  if(big.length){setTimeout(()=>confetti(240),t0);snd("fan",2.3)}else if(mid.length){setTimeout(()=>confetti(80),t0);snd("small",2.3)}
+  else if(res.length&&res.every(x=>x.r[1]===0))snd("boo",2.3);
+  msgs.forEach((m,i)=>setTimeout(()=>banner(m[0],m[1],m[2]),t0+i*1900));
+}
+function banner(who,what,hot){const b=document.createElement("div");b.className="banner"+(hot?" hot":"");
+  b.innerHTML=`${who?`<span>${esc(who)}</span>`:""}<b>${esc(what)}</b>`;document.body.appendChild(b);setTimeout(()=>b.remove(),1800)}
+function confetti(n){const c=document.createElement("canvas");c.className="confetti";document.body.appendChild(c);
+  const W=c.width=innerWidth,Hh=c.height=innerHeight,x=c.getContext("2d"),cols=["#ffc42e","#f0482b","#1e63d6","#1f9d55","#ff8a1f","#f48fb1","#7e57c2","#4fc3f7"];
+  const ps=Array.from({length:n},(_,i)=>({x:W/2+(Math.random()-.5)*W*.3,y:Hh*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.4,w:6+Math.random()*6,h:4+Math.random()*6,c:cols[i%cols.length]}));
+  let f=0;const step=()=>{x.clearRect(0,0,W,Hh);for(const p of ps){p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()}
+    if(++f<170)requestAnimationFrame(step);else c.remove()};requestAnimationFrame(step)}
 function revealHTML(st,me){
   const a=st.ans,o=st.topic.o,pn=st.players[parentOf(st)].n;
   const board=[0,1,2].map(r=>`<div class="brow" style="--d:${(2-r)*.7}s"><span class="no">${r+1}位</span>${gate(a[r])}<span class="t">${esc(o[a[r]])}</span></div>`).join("");
   const tks=others(st).map(pi=>{const p=st.preds[pi],nm=esc(st.players[pi].n)+(pi===me?"（あなた）":"");
-    if(!p)return `<div class="tk"><header><span>${nm}の予想</span><span>0点</span></header><div class="pk"><span class="sub">予想なし</span></div></div>`;
+    if(!p)return `<div class="tk" style="--i:${others(st).indexOf(pi)}"><header><span>${nm}の予想</span><span>0点</span></header><div class="pk"><span class="sub">予想なし</span></div></div>`;
     const [kind,pt]=judge(p,a);
     const pk=p.map((x,r)=>{const m=a[r]===x?["◎","ok","+2"]:a.includes(x)?["○","so","+1"]:["×","ng",""];
       return `<div class="p"><span class="pr">${r+1}位</span><span class="mk ${m[1]}">${m[0]}</span>${gate(x)}<span class="pn">${esc(o[x])}</span><span class="pp">${m[2]}</span></div>`}).join("");
     const bonus=kind==="ぴったり！"?"ボーナス +3":kind==="ぜんぶ入り"?"ボーナス +1":"";
-    return `<div class="tk"><header><span>${nm}の予想</span><span class="tpt">${pt}点</span></header><div class="pk">${pk}
+    return `<div class="tk" style="--i:${others(st).indexOf(pi)}"><header><span>${nm}の予想</span><span class="tpt">${pt}点</span></header><div class="pk">${pk}
     <div class="tfoot">${kind&&kind!=="はずれ"?`<span class="stamp">${kind}</span><span class="sub">${bonus}</span>`:pt?"":`<span class="stamp miss">はずれ</span>`}</div></div></div>`}).join("");
+  const gain=st.players.map((p,i)=>i!==parentOf(st)&&st.preds[i]?judge(st.preds[i],a)[1]:0);
   return `<span class="race">${prog(st)} の結果</span>${qHTML(st.topic)}
-  <div class="board"><h3>${esc(pn)}さんの答え</h3>${board}</div>
+  <div class="board"><h3>${esc(pn)}さんの答え</h3>${board}</div><p class="comment">${esc(commentFor(st,gain))}</p>
   <p class="sub" style="margin-top:12px"><span class="nw">◎ 順位まで当たり 2点</span>　<span class="nw">○ 3位以内には入ってた 1点</span>　<span class="nw">× はずれ</span></p>
-  <div class="tickets">${tks}</div><h2>いまの順位</h2>${scoreHTML(st.players,me)}`;
+  <div class="tickets">${tks}</div><h2>いまの順位</h2>${trackHTML(st,me,gain)}`;
 }
 
 /* ---------- 設定画面 ---------- */
@@ -388,7 +490,7 @@ function vAll(){
   <div class="big">全員の予想が<br>そろった！</div><p class="sub">みんなで画面を見てね</p></div>`;
   dockSet(`<button class="btn" data-act="reveal">結果発表</button>`);
 }
-function vReveal(){app.innerHTML=revealHTML(S,-1);dockSet(`<button class="btn" data-act="next">${isLast(S)?"最終結果へ":"次の親へ"}</button>${endBtn(S,"endlap")}`)}
+function vReveal(){showReveal(revealHTML(S,-1),S,-1);dockSet(`<button class="btn" data-act="next">${isLast(S)?"最終結果へ":"次の親へ"}</button>${endBtn(S,"endlap")}`)}
 function finalHTML(st,me){
   const top=Math.max(...st.players.map(p=>p.s)),w=st.players.filter(p=>p.s===top).map(p=>esc(p.n)).join("・");
   return `<div class="turf" aria-hidden="true" style="height:120px"></div><div class="title"><span class="race">${lapsDone(st)}周 終了</span><h1 style="margin-top:12px">優勝は ${w}</h1></div>${scoreHTML(st.players,me)}`;
@@ -410,7 +512,7 @@ function failNet(stage,type){leave();const t=type?`（${type}）`:"";
 function needName(){setup.me=(setup.me||"").trim();if(!setup.me){netMsg="先になまえを入れてね";render();return false}
   if(!getDb()){netMsg="通信の部品が読み込めなかった。電波を確認してページを開きなおしてね";render();return false}return true}
 function listen(ref,ev,fn){ref.on(ev,fn);N.offs.push(()=>ref.off(ev,fn))}
-function fixH(h){h.roomTopics=h.roomTopics||[];h.usedRoom=h.usedRoom||[];h.used=h.used||[];h.preds=h.preds||{};h.ans=h.ans||null;h.topic=h.topic||null;return h}
+function fixH(h){h.ok=h.ok||{};h.roomTopics=h.roomTopics||[];h.usedRoom=h.usedRoom||[];h.used=h.used||[];h.preds=h.preds||{};h.ans=h.ans||null;h.topic=h.topic||null;return h}
 
 async function hostCreate(resume){
   if(!needName())return;leave();
@@ -435,7 +537,7 @@ async function hostCreate(resume){
     listen(ref.child("on"),"value",s=>{if(!H)return;const on=s.val()||{};let ch=false;
       for(let k=H.players.length-1;k>0;k--){const p=H.players[k],now=!!on[p.cid];if(p.on!==now){ch=true;
         if(!now&&H.phase==="lobby"){H.players.splice(k,1);ref.child("map/"+p.cid).remove()}else p.on=now}}
-      if(ch){if(H.phase==="lobby")remap();if(H.phase==="pick")maybeReveal();sync()}});
+      if(ch){if(H.phase==="lobby")remap();if(H.phase==="pick")maybeReveal();if(H.phase==="reveal")maybeNext();sync()}});
     netMsg="";sync();
   }catch(e){failNet("server",e&&e.message)}
 }
@@ -467,18 +569,20 @@ function hostAct(pi,d){
   case"force":if(isHost&&h.phase==="pick"&&h.ans){applyScores(h);h.phase="reveal"}break;
   case"skip":if(isHost&&h.phase==="pick")nextRace();break;
   case"next":if(isHost&&h.phase==="reveal")nextRace();break;
+  case"ok":if(h.phase==="reveal"){h.ok=h.ok||{};h.ok[pi]=true;maybeNext()}break;
   case"again":if(isHost&&h.phase==="final"){h.round=0;h.endLap=0;h.players.forEach(p=>p.s=0);newRace()}break;
   default:return;
   }
   sync();
 }
-function newRace(){H.phase="pick";H.ans=null;H.preds={};drawTopic(H)}
+function newRace(){H.phase="pick";H.ans=null;H.preds={};H.ok={};drawTopic(H)}
+function maybeNext(){const h=H;if(h.phase==="reveal"&&h.players.every((p,i)=>!p.on||(h.ok&&h.ok[i])))nextRace()}
 function nextRace(){if(advance(H))H.phase="final";else newRace()}
 function maybeReveal(){const h=H;if(h.ans&&others(h).every(i=>h.preds[i]||!h.players[i].on)){applyScores(h);h.phase="reveal"}}
 function viewFor(i){
   const h=H,par=h.players.length?parentOf(h):0,rv=h.phase==="reveal"||h.phase==="final";
   return {rt:(h.roomTopics||[]).map(t=>({q:t.q,by:t.by})),levels:h.levels||[1,2],phase:h.phase,code:N.code,me:i,laps:h.laps,endLap:h.endLap||0,round:h.round,topic:h.topic,
-    players:h.players.map((p,k)=>({n:p.n,s:p.s,on:p.on,done:h.phase==="pick"&&(k===par?!!h.ans:!!h.preds[k])})),
+    players:h.players.map((p,k)=>({n:p.n,s:p.s,on:p.on,done:h.phase==="pick"&&(k===par?!!h.ans:!!h.preds[k]),ok:h.phase==="reveal"&&!!(h.ok&&h.ok[k])})),
     ans:rv?h.ans:null,preds:rv?h.preds:{},mySel:h.phase==="pick"?(i===par?h.ans:(h.preds[i]||null)):null};
 }
 function normV(v){v.rt=v.rt||[];v.levels=v.levels||[1,2];v.preds=v.preds||{};v.ans=v.ans||null;v.mySel=v.mySel||null;v.topic=v.topic||null;v.players=v.players||[];return v}
@@ -504,6 +608,28 @@ async function guestJoin(){
   ref.child("in").push({c:CID,d:{t:"join",name}});
   setTimeout(()=>{if(N===myN&&!V)failNet("join","timeout")},15000);
 }
+let chatLog=[],chatOpen=false,unread=0;
+function chatUI(){if(document.getElementById("chatBtn"))return;
+  document.body.insertAdjacentHTML("beforeend",`<button id="chatBtn" class="chatbtn" type="button" aria-label="チャット" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span id="chatBadge" class="badge" hidden></span></button>
+  <div id="bubbles" class="bubbles" aria-live="polite"></div>
+  <div id="chatSheet" class="sheet" hidden><div class="sheethead"><b>チャット</b><button id="chatClose" class="x" type="button" aria-label="閉じる">×</button></div><div id="chatLogEl" class="chatlog"></div>
+  <form id="chatForm" class="chatform"><input id="chatIn" class="in" maxlength="40" placeholder="ひとこと送る（40文字まで）" autocomplete="off"><button class="chip on" type="submit">送る</button></form></div>`);
+  document.getElementById("chatBtn").onclick=()=>{chatOpen=true;unread=0;renderChat();setTimeout(()=>{try{document.getElementById("chatIn").focus()}catch(e){}},50)};
+  document.getElementById("chatClose").onclick=()=>{chatOpen=false;renderChat()};
+  document.getElementById("chatForm").onsubmit=e=>{e.preventDefault();const i=document.getElementById("chatIn"),t=i.value.trim().slice(0,40);if(!t||!N)return;
+    N.ref.child("chat").push({by:(setup.me||"だれか").slice(0,10),text:t,t:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});i.value=""};
+}
+function chatStart(){if(!N||N.chatOn)return;N.chatOn=true;chatUI();chatLog=[];unread=0;const myN=N;N.chatReady=false;setTimeout(()=>{if(N===myN)N.chatReady=true},2000);
+  const q=N.ref.child("chat").limitToLast(40),fn=s=>{const m=s.val();if(!m||N!==myN)return;const msg={id:s.key,by:String(m.by||"").slice(0,10),text:String(m.text||"").slice(0,40)};
+    if(chatLog.some(x=>x.id===msg.id))return;chatLog.push(msg);if(chatLog.length>60)chatLog.shift();if(N.chatReady){bubble(msg);if(!chatOpen)unread++}renderChat()};
+  q.on("child_added",fn);N.offs.push(()=>q.off("child_added",fn));renderChat()}
+function bubble(m){const box=document.getElementById("bubbles");if(!box)return;const d=document.createElement("div");d.className="bub";
+  d.innerHTML=`<span>${esc(m.by)}</span>${esc(m.text)}`;box.appendChild(d);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>d.remove(),4200)}
+function renderChat(){const b=document.getElementById("chatBtn");if(!b)return;const on=!!(N&&V);b.hidden=!on||chatOpen;
+  const bd=document.getElementById("chatBadge");bd.hidden=!unread;bd.textContent=unread>9?"9+":unread;
+  const sh=document.getElementById("chatSheet");sh.hidden=!on||!chatOpen;
+  if(on&&chatOpen){const l=document.getElementById("chatLogEl");l.innerHTML=chatLog.length?chatLog.map(m=>`<p><b>${esc(m.by)}</b>${esc(m.text)}</p>`).join(""):`<p class="sub">まだ何もない。ひとこと送ってみよう</p>`;l.scrollTop=l.scrollHeight}
+  if(!on){const bb=document.getElementById("bubbles");if(bb)bb.innerHTML=""}}
 function send(d){if(!N)return;if(N.role==="host")hostAct(0,d);else N.ref.child("in").push({c:CID,d}).catch(()=>{})}
 
 /* ---------- オンライン：画面 ---------- */
@@ -555,24 +681,31 @@ function oPick(v){
   dockSet(locked?"":`<button class="btn" data-act="opick" ${sel.length<3?"disabled":""}>${sel.length<3?`あと${3-sel.length}つ選んでね`:"これで決定"}</button>`);
 }
 function oReveal(v){
-  const isHost=N.role==="host";app.innerHTML=revealHTML(v,v.me);
-  dockSet(isHost?`<button class="btn" data-act="onext">${isLast(v)?"最終結果へ":"次の親へ"}</button>${endBtn(v,"oendlap")}`:`<p class="wait">部屋主が次へ進めるのを待ってね${v.endLap>0?`（${v.endLap}周目の最後で終わる予定）`:""}</p>`);
+  const isHost=N.role==="host",me=v.me,act=v.players.filter(p=>p.on),k=act.filter(p=>p.ok).length,mine=v.players[me]&&v.players[me].ok;
+  showReveal(revealHTML(v,v.me)+`<h2>次へ進む準備</h2><div class="stat">${v.players.map((p,i)=>`<span class="sc ${p.ok?"ok":""} ${p.on?"":"off"}">${gate(i)}<span>${esc(p.n)}${i===me?"（あなた）":""}</span><b>${!p.on?"不在":p.ok?"OK":"見てる"}</b></span>`).join("")}</div>`,v,v.me);
+  const nx=isLast(v)?"最終結果":"次の親";
+  dockSet((mine?`<p class="wait">OK！みんなを待ってる（${k}/${act.length}）${v.endLap>0?`<br>${v.endLap}周目の最後で終わる予定`:""}</p>`:`<button class="btn" data-act="ook">OK・${nx}へ（${k}/${act.length}）</button>`)
+    +(isHost?`<button class="btn ghost" data-act="onext">待たずに${nx}へ</button>${endBtn(v,"oendlap")}`:""));
 }
 function oFinal(v){
   const isHost=N.role==="host";app.innerHTML=finalHTML(v,v.me);
   dockSet(isHost?`<button class="btn" data-act="oagain">同じメンバーでもう一回</button><button class="btn ghost" data-act="oquit">部屋を閉じる</button>`:`<button class="btn ghost" data-act="oquit">部屋から出る</button>`);
 }
 function renderOnline(){
-  const v=V;quitB.hidden=false;
+  const v=V;quitB.hidden=false;if(N&&!N.chatOn)chatStart();
+  const pk=v.phase+v.round;if(N&&N.lastPk!==pk){if(N.lastPk)chatOpen=false;N.lastPk=pk}
   info.textContent=`部屋 ${v.code}`+(v.phase==="lobby"||v.phase==="final"?"":`／${prog(v)}`);
   ({lobby:oLobby,pick:oPick,reveal:oReveal,final:oFinal}[v.phase]||oLobby)(v);
   if(N&&N.away)app.insertAdjacentHTML("afterbegin",`<p class="msg">部屋を作った人の接続が切れてる。もどってくるまで待ってね</p>`);
+  renderChat();
 }
 
 /* ---------- 描画と操作 ---------- */
 let lastView="";
 function render(){
   if(!(V&&V.phase==="lobby"))app.dataset.view="";
+  if(!(V&&V.phase==="reveal")&&!(S&&S.phase==="reveal"&&!V))app.classList.remove("noanim");
+  if(!V){chatOpen=false;renderChat()}
   quitArm=false;quitB.textContent=V?"抜ける":"やめる";quitB.classList.remove("warn");
   const vk=V?V.phase+V.round:(S?S.phase+S.round:"");
   if(V){renderOnline()}
@@ -621,6 +754,7 @@ function act(a,d,el){
     try{navigator.clipboard.writeText(link).then(()=>{el.textContent="コピーした"},()=>{el.textContent="コピーできなかった"})}catch(e){el.textContent="コピーできなかった"}return}
   case"olaps":send({t:"laps",l:+d.l});return;
   case"oendlap":send({t:"endlap"});return;
+  case"ook":send({t:"ok"});return;
   case"taddroom":{const q=dr.q.trim(),o=dr.o.map(x=>x.trim()).filter(Boolean),m=document.getElementById("tmsg");
     if(!q||o.length<4){m.textContent="お題と、選択肢を4つ以上書いてね";return}
     const t={q:q.slice(0,40),o:o.slice(0,7).map(x=>x.slice(0,20)),by:(setup.me||"だれか").slice(0,10)};
@@ -648,6 +782,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(
 quitB.addEventListener("click",()=>{if(!quitArm){quitArm=true;quitB.textContent=V?"本当に抜ける？":"本当にやめる？";quitB.classList.add("warn");return}
   if(V){if(N&&N.role==="host"){try{N.ref.remove()}catch(e){}store.set("kd-host",null)}leave();netMsg="";setup.tab="online"}S={phase:"setup"};render()});
 window.addEventListener("beforeunload",e=>{if(N&&N.role==="host"&&H&&H.players.length>1){e.preventDefault();e.returnValue=""}});
+{const tb=document.getElementById("theme");tb.insertAdjacentHTML("beforebegin",`<button class="ib" id="sndB" type="button">${muted?"音なし":"音あり"}</button>`);
+  document.getElementById("sndB").onclick=e=>{muted=!muted;store.set("kd-mute",muted);e.currentTarget.textContent=muted?"音なし":"音あり";if(!muted)snd("small")}}
 function setTheme(t){document.documentElement.dataset.theme=t;themeB.textContent=t==="dark"?"ライト":"ダーク";store.set("kd-theme",t)}
 themeB.addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
 setTheme(store.get("kd-theme","light"));
