@@ -188,6 +188,9 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:#fff;ba
 .knb i{display:block;height:100%;background:#9cc9ad;border-radius:99px}
 .knr.top .knb i{background:#1e8e4e}.knr.top .knn{font-weight:900}
 .knr b{width:3em;text-align:right}
+.rrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line,#e2e8e4);font-size:14px}
+.rrow b{font-size:16px}.rrow .sub{margin:0}
+details.kn summary{cursor:pointer;padding:4px 0}
 @media(prefers-reduced-motion:reduce){.runner,.brow{animation:none}}
 </style>
 </head>
@@ -409,7 +412,7 @@ let pubOpen=false;
 function pubList(ed){return `<details class="publist" ${pubOpen?"open":""}><summary>みんなのお題を見る（${pubTopics.length}）</summary>${ed?`<p class="sub">部屋主は✎で直せる</p>`:""}<ul class="clist">${pubTopics.map(t=>`<li><span>${esc(t.q)}</span>${ed?`<button class="x ed ${dr.pedit===t.id?"on":""}" data-act="pedit" data-id="${esc(t.id)}" aria-label="直す">✎</button>`:""}</li>`).join("")||`<li><span class="sub">まだない</span></li>`}</ul></details>`}
 document.addEventListener("toggle",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("publist"))pubOpen=t.open},true);
 function sharePub(t){const d=getDb();if(!d)return;try{d.ref("pub").push({q:t.q,o:t.o,t:firebase.database.ServerValue.TIMESTAMP})}catch(e){}}
-function applyScores(st){const par=parentOf(st),k="p"+par;for(const pi of others(st))if(st.preds[pi]){const pt=judge(st.preds[pi],st.ans)[1],p=st.players[pi];p.s+=pt;p.u=p.u||{};const e=p.u[k]||[0,0];p.u[k]=[e[0]+pt,e[1]+1]}}
+function applyScores(st){recRound(st);const par=parentOf(st),k="p"+par;for(const pi of others(st))if(st.preds[pi]){const pt=judge(st.preds[pi],st.ans)[1],p=st.players[pi];p.s+=pt;p.u=p.u||{};const e=p.u[k]||[0,0];p.u[k]=[e[0]+pt,e[1]+1]}}
 const PMAX=9;
 function knowHTML(ps){
   const rate=(i,j)=>{const e=ps[i]&&ps[i].u&&ps[i].u["p"+j];return e&&e[1]?{r:Math.round(e[0]/(e[1]*PMAX)*100),n:e[1]}:null};
@@ -559,10 +562,44 @@ function vSetup(){
   }
   app.innerHTML=`<div class="turf" aria-hidden="true">${runners}</div>
   <div class="title"><h1>親の1〜3位を当てろ</h1><p class="sub">お題の7つの選択肢から、親が自分の1〜3位を決める。ほかの人はそれを予想して、当たった分だけ点がもらえる。</p>
+  ${canRec()?`<button class="btn ghost" data-act="recopen" style="margin:10px 0 0">📒 きろくを見る</button>`:""}
   <div class="tabs" role="tablist"><button class="${on?"":"on"}" data-act="tab" data-v="local">1台で遊ぶ</button><button class="${on?"on":""}" data-act="tab" data-v="online">オンラインで遊ぶ</button></div></div>${body}`;
 }
 
 /* ---------- 1台モード ---------- */
+
+/* ---------- きろく（名前ごとに通算で残す） ---------- */
+const RECS="j6Lihq48zvmta1",RECP="rec/"+RECS;
+let recQ=Promise.resolve(),recView=false,recData=null;
+try{const u=new URL(location.href);if(u.searchParams.get("kiroku")===RECS){store.set("kd-rec",1);u.searchParams.delete("kiroku");history.replaceState(null,"",u.pathname+u.search)}}catch(e){}
+const canRec=()=>!!store.get("kd-rec",0);
+function nkey(n){return String(n||"").normalize("NFKC").trim().toLowerCase().replace(/\s+/g,"").replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/[.#$\[\]\/]/g,"_").slice(0,20)}
+function recAdd(path,delta){const d=getDb();if(!d)return;recQ=recQ.then(()=>d.ref(path).get().then(sn=>{const v=sn.val()||{};for(const k in delta)v[k]=(+v[k]||0)+delta[k];return d.ref(path).set(v)})).catch(()=>{})}
+function recRound(st){const d=getDb();if(!d||!st.topic||!st.ans)return;const par=parentOf(st),pp=st.players[par],pk=nkey(pp&&pp.n);if(!pk)return;
+  try{d.ref(RECP+"/n/"+pk).set(String(pp.n).slice(0,10));d.ref(RECP+"/ans/"+pk).push({q:st.topic.q,a:st.ans.map(i=>st.topic.o[i]),t:firebase.database.ServerValue.TIMESTAMP})}catch(e){}
+  for(const pi of others(st)){const pr=st.preds[pi],p=st.players[pi],ik=nkey(p&&p.n);if(!pr||!ik||ik===pk)continue;const pt=judge(pr,st.ans)[1],ex=pr.every((x,r)=>st.ans[r]===x);
+    try{d.ref(RECP+"/n/"+ik).set(String(p.n).slice(0,10))}catch(e){}
+    recAdd(RECP+"/p/"+ik,{pts:pt,exact:ex?1:0,rounds:1});recAdd(RECP+"/k/"+ik+"/"+pk,{pt,n:1})}}
+function recFinal(st){if(!getDb()||st.recDone)return;st.recDone=true;const top=Math.max(...st.players.map(p=>p.s));
+  const seen=new Set();st.players.forEach(p=>{const k=nkey(p.n);if(!k||seen.has(k))return;seen.add(k);recAdd(RECP+"/p/"+k,{games:1,wins:top>0&&p.s===top?1:0})})}
+function loadRec(){const d=getDb();if(!d){recData={};render();return}d.ref(RECP).get().then(sn=>{recData=sn.val()||{};render()}).catch(()=>{recData={};render()})}
+function vRec(){
+  const r=recData;if(!r){app.innerHTML=`<p class="wait" style="margin-top:40px">読みこみ中…</p>`;dockSet(`<button class="btn ghost" data-act="recclose">もどる</button>`);return}
+  const nm=k=>esc((r.n&&r.n[k])||k),P=r.p||{},K=r.k||{},A=r.ans||{};
+  const keys=[...new Set([...Object.keys(P),...Object.keys(r.n||{})])].sort((a,b)=>((P[b]||{}).games||0)-((P[a]||{}).games||0));
+  const stat=keys.map(k=>{const x=P[k]||{};return `<div class="rrow"><b>${nm(k)}</b><span>${x.games||0}回 / 優勝${x.wins||0}</span><span>${x.pts||0}点・ぴったり${x.exact||0}</span><span class="sub">${x.rounds?`1問平均${(x.pts/x.rounds).toFixed(1)}点`:""}</span></div>`}).join("")||`<p class="sub">まだ記録がない</p>`;
+  const know=keys.map(pk=>{const l=Object.keys(K).filter(ik=>K[ik]&&K[ik][pk]&&K[ik][pk].n).map(ik=>({ik,r:Math.round(K[ik][pk].pt/(K[ik][pk].n*PMAX)*100),n:K[ik][pk].n})).sort((a,b)=>b.r-a.r);
+    if(!l.length)return"";return `<div class="kn"><div class="knh"><b>${nm(pk)}</b><span class="sub">のことをわかってる順（通算）</span></div>${l.map(x=>`<div class="knr ${x.r===l[0].r&&x.r>0?"top":""}"><span class="knn">${nm(x.ik)}</span><span class="knb"><i style="width:${x.r}%"></i></span><b>${x.r}%</b></div><p class="sub" style="margin:0 0 4px;text-align:right">${x.n}問</p>`).join("")}</div>`}).join("");
+  const ans=keys.map(k=>{const l=Object.values(A[k]||{}).sort((a,b)=>(b.t||0)-(a.t||0));if(!l.length)return"";
+    return `<details class="kn"><summary><b>${nm(k)}</b> の答え（${l.length}）</summary><ul class="clist">${l.slice(0,80).map(x=>`<li><span>${esc(x.q)}<br><span class="sub">1位 ${esc((x.a||[])[0]||"")}　2位 ${esc((x.a||[])[1]||"")}　3位 ${esc((x.a||[])[2]||"")}</span></span></li>`).join("")}</ul></details>`}).join("");
+  app.innerHTML=`<div class="title"><h1 style="margin-top:8px">きろく</h1><p class="sub">同じなまえ（ひらがな・カタカナは同じあつかい）を同じ人として、全部のゲームを足したもの</p></div>
+  <div class="panel"><h2 style="margin-top:0">成績</h2>${stat}</div>
+  ${know?`<div class="panel"><h2 style="margin-top:0">だれがだれをわかってる？</h2>${know}</div>`:""}
+  ${ans?`<div class="panel"><h2 style="margin-top:0">親のときの答え</h2>${ans}</div>`:""}`;
+  dockSet(`<button class="btn ghost" data-act="recclose">もどる</button>`)}
+function vName(){
+  app.innerHTML=`<div class="title"><h1 style="margin-top:24px">はじめに</h1></div><div class="panel"><h2 style="margin-top:0">あなたのなまえ</h2><p class="sub">いつも同じなまえで入ってね（同じなまえだと記録がつながる）</p><input class="in" id="nameGate" maxlength="10" placeholder="なまえ" autocomplete="off"><p class="msg" id="ngmsg"></p></div>`;
+  dockSet(`<button class="btn" data-act="setname">はじめる</button>`);setTimeout(()=>{const i=document.getElementById("nameGate");if(i)i.focus()},50)}
 function startGame(){
   const names=setup.names.map(n=>n.trim()).filter(Boolean);
   while(names.length<2)names.push("プレイヤー"+(names.length+1));
@@ -695,7 +732,7 @@ function hostAct(pi,d){
   case"again":if(isHost&&h.phase==="final"){h.round=0;h.cut=false;h.endLap=0;h.players.forEach(p=>{p.s=0;p.u={}});promote();newRace()}break;
   case"abort":if(isHost&&h.phase!=="lobby"){h.phase="lobby";h.round=0;h.endLap=0;h.ans=null;h.preds={};h.ok={};h.topic=null;h.players.forEach(p=>{p.s=0;p.u={}});
     for(let k=h.players.length-1;k>0;k--)if(!h.players[k].on){N.ref.child("map/"+h.players[k].cid).remove();h.players.splice(k,1)}promote();remap()}break;
-  case"finish":if(isHost&&(h.phase==="pick"||h.phase==="reveal")){h.phase="final";h.cut=true;h.ans=null;h.preds={};h.ok={}}break;
+  case"finish":if(isHost&&(h.phase==="pick"||h.phase==="reveal")){h.phase="final";recFinal(h);h.cut=true;h.ans=null;h.preds={};h.ok={}}break;
   default:return;
   }
   sync();
@@ -703,9 +740,9 @@ function hostAct(pi,d){
 function promote(){const h=H;h.specs=h.specs||[];while(h.specs.length&&h.players.length<MAXP){const x=h.specs.shift();
     if(!x.on){N.ref.child("map/"+x.cid).remove();continue}h.players.push({n:x.n,s:0,on:true,cid:x.cid});N.ref.child("map/"+x.cid).set(h.players.length-1)}}
 function maybeStart(){const h=H;if(!h||h.phase!=="lobby")return false;const on=h.players.filter(p=>p.on);if(on.length<2||!on.every(p=>h.ready&&h.ready[p.cid]))return false;h.round=0;newRace();return true}
-function newRace(){H.phase="pick";H.ans=null;H.preds={};H.ok={};H.ready={};drawTopic(H)}
+function newRace(){if(H.phase!=="reveal")H.recDone=false;H.phase="pick";H.ans=null;H.preds={};H.ok={};H.ready={};drawTopic(H)}
 function maybeNext(){const h=H;if(h.phase==="reveal"&&h.players.every((p,i)=>!p.on||(h.ok&&h.ok[i])))nextRace()}
-function nextRace(){if(advance(H))H.phase="final";else newRace()}
+function nextRace(){if(advance(H)){H.phase="final";recFinal(H)}else newRace()}
 function maybeReveal(){const h=H;if(h.ans&&others(h).every(i=>h.preds[i]||!h.players[i].on)){applyScores(h);h.phase="reveal"}}
 function viewFor(i){
   const h=H,par=h.players.length?parentOf(h):0,rv=h.phase==="reveal"||h.phase==="final";
@@ -857,6 +894,7 @@ function render(){
   else{
     quitB.hidden=!S||S.phase==="setup"||S.phase==="final";
     info.textContent=S&&S.phase!=="setup"&&S.phase!=="final"?prog(S):"親の1〜3位を当てるパーティーゲーム";
+    if(S.phase==="setup"&&recView){quitB.hidden=true;vRec()}else if(S.phase==="setup"&&!(setup.me||"").trim()){quitB.hidden=true;vName()}else
     ({setup:vSetup,topic:vTopic,pass:vPass,pick:vPick,all:vAll,reveal:vReveal,final:vFinal}[S.phase]||vSetup)();
     store.set("kd-game",S);
   }
@@ -890,9 +928,9 @@ function act(a,d,el){
     if(S.cur===parentOf(S))S.ans=sel.slice();else S.preds[S.cur]=sel.slice();
     sel=[];if(S.queue.length){S.cur=S.queue.shift();S.phase="pass"}else S.phase="all";break;
   case"reveal":applyScores(S);S.phase="reveal";break;
-  case"next":if(advance(S))S.phase="final";else{S.phase="topic";drawTopic(S)}break;
+  case"next":if(advance(S)){S.phase="final";recFinal(S)}else{S.phase="topic";drawTopic(S)}break;
   case"endlap":S.endLap=S.endLap>0?0:Math.floor(S.round/S.players.length)+1;break;
-  case"again":S.players.forEach(p=>{p.s=0;p.u={}});S.round=0;S.endLap=0;S.phase="topic";drawTopic(S);break;
+  case"again":S.recDone=false;S.players.forEach(p=>{p.s=0;p.u={}});S.round=0;S.endLap=0;S.phase="topic";drawTopic(S);break;
   case"home":S={phase:"setup"};break;
   /* オンライン */
   case"copy":{const link=location.origin+location.pathname+"?room="+V.code;
@@ -920,6 +958,9 @@ function act(a,d,el){
     if(N)N.ref.child("topics").push({...t,c:CID}).catch(()=>{});if(dr.save)sharePub(t);
     dr={q:"",o:["","","","","","",""],save:dr.save};addMsg=`「${t.q}」を追加した！`;app.dataset.view="";renderOnline();return}
   case"ostart":send({t:"start"});return;
+  case"setname":{const i=document.getElementById("nameGate"),n=(i&&i.value||"").trim().slice(0,10);if(!n){document.getElementById("ngmsg").textContent="なまえを入れてね";return}setup.me=n;if(!setup.names[0])setup.names[0]=n;render();return}
+  case"recopen":recView=true;recData=null;render();loadRec();return;
+  case"recclose":recView=false;render();return;
   case"oready":send({t:"ready"});return;
   case"oreroll":send({t:"reroll"});return;
   case"opick":if(sel.length<3)return;editing=false;send({t:"pick",sel:sel.slice()});if(N&&N.role!=="host")renderOnline();return;
