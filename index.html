@@ -224,7 +224,27 @@ const TOPICS=[
 ["時間があったら習いたいのは？",["楽器","料理","英会話","ダンス","プログラミング","絵","スポーツ"]],
 ["移動手段で好きなのは？",["電車","自転車","車の助手席","飛行機","新幹線","歩き","バス"]],
 ["ゲームで好きなジャンルは？",["RPG","パズル","対戦","スポーツ","ホラー","育成","ボードゲーム"]],
-["気分が上がる空は？",["快晴","くもり","雨","雪","夕焼け","台風前のざわざわ","虹"]]
+["気分が上がる空は？",["快晴","くもり","雨","雪","夕焼け","台風前のざわざわ","虹"]],
+["好きなラーメンの味は？",["醤油","味噌","塩","豚骨","家系","つけ麺","担々麺"]],
+["回転寿司で最初に取るのは？",["サーモン","マグロ","えび","いか","玉子","茶碗蒸し","ポテト"]],
+["カラオケで歌うなら？",["アイドル曲","ボカロ","アニソン","バンド","昔のヒット曲","洋楽","聞く専"]],
+["好きなパンは？",["メロンパン","カレーパン","クロワッサン","食パン","あんぱん","ベーグル","塩パン"]],
+["住んでみたい都道府県は？",["北海道","東京","京都","大阪","福岡","沖縄","長野"]],
+["よく飲むのは？",["お茶","コーヒー","紅茶","炭酸","ジュース","エナドリ","水"]],
+["休みの日の過ごし方は？",["家でダラダラ","買い物","カフェ","推し活","友達と遊ぶ","バイト","遠出"]],
+["好きな動物は？",["犬","猫","うさぎ","ペンギン","カピバラ","ハムスター","パンダ"]],
+["遊園地で乗りたいのは？",["ジェットコースター","観覧車","メリーゴーランド","お化け屋敷","コーヒーカップ","フリーフォール","乗らずに食べ歩き"]],
+["スマホでいちばん使うアプリは？",["LINE","Instagram","X","TikTok","YouTube","ゲーム","音楽アプリ"]],
+["好きな鍋は？",["キムチ鍋","すき焼き","しゃぶしゃぶ","もつ鍋","寄せ鍋","豆乳鍋","トマト鍋"]],
+["ファミレスで頼むのは？",["ハンバーグ","パスタ","ドリア","ステーキ","ピザ","パフェ","ドリンクバーだけ"]],
+["好きな季節は？",["春","夏","秋","冬","梅雨","夏休みのころ","年末年始"]],
+["好きなアイスの味は？",["バニラ","チョコ","抹茶","いちご","チョコミント","ソーダ","クッキー＆クリーム"]],
+["修学旅行で行きたいのは？",["東京","京都・奈良","沖縄","北海道","広島","海外","テーマパーク"]],
+["コンビニスイーツで好きなのは？",["プリン","シュークリーム","ロールケーキ","チーズケーキ","エクレア","わらび餅","パフェ"]],
+["寝る前にすることは？",["スマホ","動画","音楽","読書","ストレッチ","明日の準備","すぐ寝る"]],
+["よく行くチェーン店は？",["マクドナルド","ケンタッキー","モスバーガー","すき家","丸亀製麺","サイゼリヤ","ミスド"]],
+["好きな色は？",["赤","青","緑","黄色","ピンク","黒","白"]],
+["好きな麺類は？",["ラーメン","うどん","そば","パスタ","焼きそば","冷やし中華","そうめん"]]
 ].map(([q,o])=>({q,o,lv:1})).concat([
 ["恋人に求めるものは？",["見た目","性格の相性","価値観が合う","金銭感覚","連絡のマメさ","笑いのツボ","家族を大事にする"]],
 ["親友の条件は？",["秘密を守る","一緒にいて疲れない","本音を言ってくれる","困ったとき来てくれる","趣味が合う","連絡がなくても平気","笑いのツボが同じ"]],
@@ -248,6 +268,26 @@ const TOPICS=[
 ["いちばんお金を使ってしまうのは？",["食べもの","推し","服","ゲーム・課金","友達との遊び","移動・旅行","コンビニ"]],
 ["人生で一度はやってみたいのは？",["海外に住む","スカイダイビング","自分の店を持つ","本を出す","ステージに立つ","日本一周","世界一周"]],
 ["一人の時間にいちばんしているのは？",["動画・SNS","音楽","ゲーム","寝る","考えごと","勉強","料理・家事"]],
+["理想のデートは？",["テーマパーク","家でまったり","おしゃれなカフェ","水族館","ドライブ","旅行","ライブ・フェス"]],
+["第一印象で大事なのは？",["笑顔","清潔感","声","話し方","服装","目","姿勢"]],
+["つい見栄をはってしまうのは？",["お金","恋愛経験","忙しさ","知識","友達の多さ","体力","はらない"]],
+["友達になりやすい人は？",["よく笑う人","聞き上手","趣味が同じ","話しかけてくれる人","静かな人","年上","年下"]],
+["自分の部屋はどんな感じ？",["きれい","ほどよく散らかってる","物が多い","物が少ない","推しだらけ","寝るだけ","見せられない"]],
+["苦手な人のタイプは？",["声が大きい","自慢が多い","人の話を聞かない","時間を守らない","悪口が多い","距離が近すぎる","ノリが合わない"]],
+["恋人とケンカしたら？",["すぐ謝る","話し合う","時間をおく","相手から謝るのを待つ","友達に相談","なかったことにする","ケンカしない"]],
+["やってみたいバイトは？",["カフェ","アパレル","テーマパーク","塾講師","居酒屋","イベントスタッフ","在宅"]],
+["いちばん大事な持ち物は？",["スマホ","財布","鍵","イヤホン","モバイルバッテリー","推しグッズ","手帳"]],
+["ほめられるとどうなる？",["素直に喜ぶ","照れる","否定する","調子に乗る","疑う","ほめ返す","顔に出ない"]],
+["友達の誕生日にすることは？",["プレゼント","メッセージ","サプライズ","ごはんに行く","ケーキ","写真を送る","特にしない"]],
+["怒られたときの反応は？",["すぐ謝る","言い訳する","黙る","落ち込む","反論する","泣きそうになる","すぐ切りかえる"]],
+["恋人にするなら？",["年上","同い年","年下","こだわらない","3つ以上上","3つ以上下","恋人はいらない"]],
+["人に言えない小さなクセは？",["爪をかむ","ひとりごと","貧乏ゆすり","髪をさわる","夜ふかし","鏡をよく見る","ない"]],
+["旅行のスタイルは？",["きっちり計画","ゆるく計画","ノープラン","食べ歩き中心","観光地めぐり","宿でまったり","写真中心"]],
+["将来住みたい家は？",["都会のマンション","郊外の一軒家","田舎","海の近く","実家","シェアハウス","海外"]],
+["いちばん大事にしている時間は？",["寝る時間","ごはんの時間","一人の時間","友達との時間","家族との時間","推しの時間","移動の時間"]],
+["大金が入ったら真っ先に買うのは？",["家","車","服","旅行","ゲーム・PC","推しグッズ","貯金する"]],
+["自分のモテポイントは？",["顔","優しさ","おもしろさ","聞き上手","頼りがい","センス","特にない"]],
+["グループでの役割は？",["盛り上げ役","まとめ役","聞き役","ツッコミ","いじられ役","計画係","写真係"]],
 ["友達とケンカしたら？",["自分から謝る","相手が謝るのを待つ","時間がたつのを待つ","とことん話す","別の友達に相談","なかったことにする","距離をおく"]],
 ["初対面の人をまず見るところは？",["顔・表情","服装","話し方","声","姿勢","持ち物","まわりへの態度"]],
 ["自分が得意だと思うのは？",["人の話を聞く","場を盛り上げる","計画を立てる","細かい作業","すぐ動く","人に教える","気持ちを切りかえる"]]
@@ -277,7 +317,27 @@ const TOPICS=[
 ["今いちばん会いたい人は？",["家族","昔の友達","恩師","推し","好きな人","もう会えない人","今のままで満足"]],
 ["恋愛でいちばん傷つくのは？",["既読無視","嘘","比べられる","後回しにされる","気持ちが冷めたのを感じる","束縛","秘密にされる"]],
 ["自分のことを好きだと思える瞬間は？",["人の役に立てたとき","何かをやりとげたとき","ほめられたとき","好きなことをしてるとき","おしゃれできた日","誰かを笑わせたとき","あまりない"]],
-["今の人間関係でいちばん大切なのは？",["家族","親友","恋人","サークル・部活の仲間","バイト先の人","ネットの友達","まだ探してる"]]
+["今の人間関係でいちばん大切なのは？",["家族","親友","恋人","サークル・部活の仲間","バイト先の人","ネットの友達","まだ探してる"]],
+["今いちばん悩んでいることは？",["将来","お金","人間関係","恋愛","勉強","家族","自分の性格"]],
+["自分を変えたいと思うところは？",["性格","見た目","生活習慣","人づきあい","お金の使い方","自信のなさ","変えたくない"]],
+["人生でいちばん後悔していることは？",["勉強しなかった","言えなかった気持ち","人を傷つけた","挑戦しなかった","時間のむだづかい","お金のむだづかい","ない"]],
+["「この人がいなかったら今の自分はない」のは？",["家族","先生","親友","恋人","推し","先輩","まだいない"]],
+["人に頼れないのはなぜ？",["迷惑をかけたくない","弱いと思われたくない","頼り方がわからない","自分でやりたい","断られるのが怖い","頼れる人がいない","頼れてる"]],
+["自分の価値を感じるのは？",["役に立てたとき","ほめられたとき","結果が出たとき","好きなことをしてるとき","必要とされたとき","誰かを笑わせたとき","あまり感じない"]],
+["大人になったと感じた瞬間は？",["一人で決めたとき","お金をかせいだとき","親の大変さがわかったとき","失敗を受け入れたとき","責任を持ったとき","お酒を飲んだとき","まだ感じない"]],
+["家族に言えていないことは？",["感謝","進路の本音","悩み","恋愛のこと","お金のこと","謝りたいこと","特にない"]],
+["理想の自分に近づくために必要なのは？",["努力","時間","お金","環境","仲間","自信","運"]],
+["最後の晩ごはんに食べたいのは？",["家族の手料理","寿司","焼肉","ラーメン","おにぎり","スイーツ","思い出の店の味"]],
+["いちばん好きな自分は？",["好きなことに夢中なとき","人と笑ってるとき","誰かを助けてるとき","何かを作ってるとき","学んでるとき","一人でゆっくりしてるとき","寝てるとき"]],
+["子どものころの夢は？",["先生","スポーツ選手","芸能人・アイドル","お店屋さん","医者・看護師","ケーキ屋さん","覚えていない"]],
+["恋愛でいちばん大切にしたいのは？",["信頼","一緒にいて楽","尊敬","刺激","安心感","自由","将来の話ができる"]],
+["いちばん嫌われたくない相手は？",["家族","親友","好きな人","先生・上司","推し","クラスの人","誰にでも"]],
+["人生の転機は？",["受験","引っ越し","出会い","別れ","部活・サークル","バイト","まだ来てない"]],
+["いちばんがまんしているのは？",["言いたいこと","遊び","お金","睡眠","食べたいもの","本音","がまんしてない"]],
+["人としていちばん大事だと思うのは？",["誠実さ","優しさ","思いやり","努力","ユーモア","自分らしさ","感謝"]],
+["将来どんな人になりたい？",["頼られる人","自由な人","優しい人","成功した人","家族を大事にする人","誰かの居場所になる人","まだわからない"]],
+["本気で泣ける作品のジャンルは？",["家族もの","恋愛","友情","動物","スポーツ","戦争・歴史","泣かない"]],
+["「ありがとう」をいちばん言いたい相手は？",["親","きょうだい","祖父母","友達","先生","恋人","自分"]]
 ].map(([q,o])=>({q,o,lv:3})));
 const LV=[[1,"ゆるい"],[2,"ちょい深"],[3,"ディープ"],[0,"みんなのお題"]];
 const PAY=[["◎","順位まで当たり（1つにつき）",2],["○","3位以内には入ってた（1つにつき）",1],["ぴったり！","3つとも順位まで全部当たり",3],["ぜんぶ入り","3つとも3位以内に入ってた（順番はちがう）",1]];
@@ -312,14 +372,22 @@ function endBtn(st,act){if(st.laps>0)return"";const lap=Math.floor(st.round/st.p
 function others(st){const n=st.players.length,p=parentOf(st),r=[];for(let k=1;k<n;k++)r.push((p+k)%n);return r}
 function drawTopic(st){
   st.used=st.used||[];st.usedRoom=st.usedRoom||[];
-  const rt=(st.roomTopics||[]).filter(t=>!st.usedRoom.includes(t.id));
-  if(rt.length){const t=rt[Math.floor(Math.random()*rt.length)];st.usedRoom.push(t.id);st.topic={q:t.q,o:t.o,by:t.by,room:true};return}
+  const rt=(st.roomTopics||[]).filter(t=>!st.usedRoom.includes(t.id)),mode=st.rtOrder||"first";
+  let useRoom=false;
+  if(rt.length){const left=total(st)-st.round;
+    if(mode==="first")useRoom=true;
+    else if(mode==="last")useRoom=isFinite(left)?left<=rt.length:Math.random()<.25;
+    else useRoom=Math.random()<(isFinite(left)?Math.min(1,rt.length/Math.max(1,left)):.3)}
+  if(useRoom){const t=rt[Math.floor(Math.random()*rt.length)];st.usedRoom.push(t.id);st.topic={q:t.q,o:t.o,by:t.by,room:true};return}
   const lv=st.levels&&st.levels.length?st.levels:[1,2];
   let base=TOPICS.filter(t=>lv.includes(t.lv)).concat(lv.includes(0)?pubTopics:[]);if(!base.length)base=TOPICS.filter(t=>t.lv===1);
   const all=st.mix?base.concat(custom):base;
+  const recent=store.get("kd-recent",[]);
   let left=all.filter(t=>!st.used.includes(t.q));
   if(!left.length){st.used=[];left=all}
-  const t=left[Math.floor(Math.random()*left.length)];st.used.push(t.q);st.topic={q:t.q,o:t.o,lv:t.lv,by:t.by||""};
+  const fresh=left.filter(t=>!recent.includes(t.q));if(fresh.length)left=fresh;
+  const t=left[Math.floor(Math.random()*left.length)];st.used.push(t.q);
+  recent.push(t.q);store.set("kd-recent",recent.slice(-100));st.topic={q:t.q,o:t.o,lv:t.lv,by:t.by||""};
 }
 let pubTopics=[],pubArm="",pubOn=false;
 function loadPub(){const d=getDb();if(!d||pubOn)return;pubOn=true;
@@ -537,13 +605,13 @@ async function hostCreate(resume){
     const word=resume?(old.word||""):((setup.pw||"").trim()?setup.pw.trim().slice(0,20):"");
     if(!resume)await withTimeout(ref.set({t:firebase.database.ServerValue.TIMESTAMP,hostCid:key,word}),10000);
     N={role:"host",code,ref,offs:[]};
-    H=resume?fixH(old.h):{phase:"lobby",players:[{n:setup.me,s:0,on:true,cid:CID}],laps:setup.laps,round:0,used:[],topic:null,ans:null,preds:{},mix:setup.mix,levels:setup.levels.slice(),roomTopics:[],usedRoom:[]};
+    H=resume?fixH(old.h):{phase:"lobby",players:[{n:setup.me,s:0,on:true,cid:CID}],laps:setup.laps,round:0,used:[],topic:null,ans:null,preds:{},mix:setup.mix,levels:setup.levels.slice(),roomTopics:[],usedRoom:[],rtOrder:"first"};
     H.players[0].cid=CID;H.players[0].on=true;
     store.set("kd-host",{code,word});H.word=word;
     const hon=ref.child("hostOn");hon.set(true);hon.onDisconnect().remove();
     listen(d.ref(".info/connected"),"value",s=>{if(s.val()===true&&N&&N.ref===ref){hon.set(true);hon.onDisconnect().remove()}});
     listen(ref.child("topics"),"child_added",s=>{const t=s.val();if(!t||!H)return;const o=(t.o||[]).map(x=>String(x).slice(0,20)).slice(0,7);
-      if(!t.q||o.length<4||H.roomTopics.some(x=>x.id===s.key))return;H.roomTopics.push({id:s.key,q:String(t.q).slice(0,40),o,by:String(t.by||"").slice(0,10)});sync()});
+      if(!t.q||o.length<4||H.roomTopics.some(x=>x.id===s.key))return;H.roomTopics.push({id:s.key,q:String(t.q).slice(0,40),o,by:String(t.by||"").slice(0,10),c:String(t.c||"")});sync()});
     listen(ref.child("in"),"child_added",s=>{const m=s.val();s.ref.remove();if(m&&m.c&&m.d&&typeof m.d==="object")hostMsg(String(m.c),m.d)});
     listen(ref.child("on"),"value",s=>{if(!H)return;const on=s.val()||{};let ch=false;
       for(let k=H.players.length-1;k>0;k--){const p=H.players[k],now=!!on[p.cid];if(p.on!==now){ch=true;
@@ -586,6 +654,9 @@ function hostAct(pi,d){
   case"force":if(isHost&&h.phase==="pick"&&h.ans){applyScores(h);h.phase="reveal"}break;
   case"skip":if(isHost&&h.phase==="pick")nextRace();break;
   case"next":if(isHost&&h.phase==="reveal")nextRace();break;
+  case"levels":if(isHost&&h.phase==="lobby"&&Array.isArray(d.v)){const v=d.v.filter(x=>[0,1,2,3].includes(x));if(v.length)h.levels=v}break;
+  case"rtorder":if(isHost&&["first","random","last"].includes(d.v))h.rtOrder=d.v;break;
+  case"rtdel":{const k=h.roomTopics.findIndex(t=>t.id===d.id);if(k>=0&&(isHost||h.roomTopics[k].c===h.players[pi].cid)){h.roomTopics.splice(k,1);N.ref.child("topics/"+d.id).remove()}break}
   case"ok":if(h.phase==="reveal"){h.ok=h.ok||{};h.ok[pi]=true;maybeNext()}break;
   case"again":if(isHost&&h.phase==="final"){h.round=0;h.cut=false;h.endLap=0;h.players.forEach(p=>p.s=0);promote();newRace()}break;
   case"abort":if(isHost&&h.phase!=="lobby"){h.phase="lobby";h.round=0;h.endLap=0;h.ans=null;h.preds={};h.ok={};h.topic=null;h.players.forEach(p=>p.s=0);
@@ -605,7 +676,7 @@ function viewFor(i){
   const h=H,par=h.players.length?parentOf(h):0,rv=h.phase==="reveal"||h.phase==="final";
   return {cut:!!h.cut,word:h.word||"",specs:(h.specs||[]).filter(x=>x.on).map(x=>x.n),levels:h.levels||[1,2],phase:h.phase,code:N.code,me:i,laps:h.laps,endLap:h.endLap||0,round:h.round,topic:h.topic,
     players:h.players.map((p,k)=>({n:p.n,s:p.s,on:p.on,done:h.phase==="pick"&&(k===par?!!h.ans:!!h.preds[k]),ok:h.phase==="reveal"&&!!(h.ok&&h.ok[k])})),
-    ans:rv?h.ans:null,preds:rv?h.preds:{},rt:(h.roomTopics||[]).map(t=>({q:t.q,by:t.by})),mySel:i<0?null:h.phase==="pick"?(i===par?h.ans:(h.preds[i]||null)):null};
+    ans:rv?h.ans:null,preds:rv?h.preds:{},rt:(h.roomTopics||[]).map(t=>({id:t.id,q:t.q,by:t.by,used:(h.usedRoom||[]).includes(t.id),mine:i>=0&&!!h.players[i]&&t.c===h.players[i].cid})),rtOrder:h.rtOrder||"first",mySel:i<0?null:h.phase==="pick"?(i===par?h.ans:(h.preds[i]||null)):null};
 }
 function normV(v){v.specs=v.specs||[];v.rt=v.rt||[];v.levels=v.levels||[1,2];v.preds=v.preds||{};v.ans=v.ans||null;v.mySel=v.mySel||null;v.topic=v.topic||null;v.players=v.players||[];return v}
 function sync(){if(!N||!H)return;const vs={};H.players.forEach((p,i)=>{if(i>0)vs[i]=viewFor(i)});if((H.specs||[]).length)vs.spec=viewFor(-1);
@@ -659,11 +730,11 @@ function statusHTML(v){
   const par=parentOf(v);
   return `<div class="stat">${v.players.map((p,i)=>`<span class="sc ${p.done?"ok":""} ${p.on?"":"off"}">${gate(i)}<span>${esc(p.n)}${i===par?"（親）":""}${i===v.me?"（あなた）":""}</span><b>${!p.on?"不在":p.done?"決定":"考え中"}</b></span>`).join("")}</div>`;
 }
-let dr={q:"",o:["","","","","","",""],save:true},addMsg="";
+let dr={q:"",o:["","","","","","",""],save:true},addMsg="",rtArm="";
 function oLobby(v){
   const isHost=N.role==="host",link=location.origin+location.pathname+"?room="+v.code,key="lobby"+v.code+(isHost?"h":"g");
   if(app.dataset.view!==key){
-    app.innerHTML=`<div class="title">${v.word?`<span class="race">合言葉</span><div class="code word">${esc(v.word)}</div>`:`<span class="race">部屋コード</span><div class="code">${esc(v.code)}</div>`}
+    app.innerHTML=`<div class="title"><h2 style="margin:16px 0 8px">待機所</h2>${v.word?`<span class="race">合言葉</span><div class="code word">${esc(v.word)}</div>`:`<span class="race">部屋コード</span><div class="code">${esc(v.code)}</div>`}
     ${isHost?`<p class="sub">このリンクを送ると、友達がそのまま入れる</p><div class="link">${esc(link)}</div>
     <div class="seg"><button class="chip" data-act="copy" id="copyB">リンクをコピー</button><a class="chip" href="https://line.me/R/msg/text/?${encodeURIComponent("価値観ダービーやろう！ "+link)}">LINEで送る</a></div>`
     :`<p class="sub">部屋を作った人がスタートするのを待ってね</p>`}</div>
@@ -679,8 +750,12 @@ function oLobby(v){
   document.getElementById("lobbyDyn").innerHTML=`<div class="panel"><h2 style="margin-top:0">参加メンバー（${v.players.length}/${MAXP}）</h2>${v.players.map((p,i)=>`<div class="prow">${gate(i)}<b style="flex:1">${esc(p.n)}</b><span class="sub">${i===0?"部屋主":""}${i===v.me?"（あなた）":""}</span></div>`).join("")}</div>
   ${isHost?`<div class="panel"><h2 style="margin-top:0">何周する？</h2><p class="sub">1周＝全員が1回ずつ親をやる</p><div class="seg">${LAPS.map(l=>`<button class="chip ${v.laps===l?"on":""}" data-act="olaps" data-l="${l}">${lapName(l)}</button>`).join("")}</div></div>`
   :`<p class="sub" style="margin-top:14px">${v.laps>0?`${v.laps}周（1周＝全員が1回ずつ親）`:"終わるまで続ける"}の予定</p>`}
-  <p class="sub">お題の種類：${esc(lvn)}</p>
-  ${v.rt.length?`<div class="panel"><h2 style="margin-top:0">この部屋で追加されたお題（${v.rt.length}）</h2><ul class="clist">${v.rt.map(t=>`<li><span>${esc(t.q)}<br><span class="sub">${esc(t.by||"だれか")}さん</span></span></li>`).join("")}</ul></div>`:""}`;
+  ${isHost?`<div class="panel"><h2 style="margin-top:0">お題の種類</h2><p class="sub">いくつでも選べる</p><div class="seg">${LV.filter(([l])=>l>0||getDb()).map(([l,n])=>`<button class="chip ${v.levels.includes(l)?"on":""}" data-act="olv" data-l="${l}">${n}</button>`).join("")}</div></div>`
+  :`<p class="sub">お題の種類：${esc(lvn)}</p>`}
+  ${v.rt.length?`<div class="panel"><h2 style="margin-top:0">この部屋で追加されたお題（${v.rt.length}）</h2>
+  ${isHost?`<p class="sub" style="margin-top:0">いつ出す？</p><div class="seg" style="margin-bottom:8px">${[["first","最初のほう"],["random","ランダム"],["last","最後のほう"]].map(([k,n])=>`<button class="chip ${v.rtOrder===k?"on":""}" data-act="ort" data-v="${k}">${n}</button>`).join("")}</div>`
+  :`<p class="sub" style="margin-top:0">出るタイミング：${{first:"最初のほう",random:"ランダム",last:"最後のほう"}[v.rtOrder]||"最初のほう"}</p>`}
+  <ul class="clist">${v.rt.map(t=>`<li><span>${esc(t.q)}<br><span class="sub">${esc(t.by||"だれか")}さん${t.used?"・出題ずみ":""}</span></span>${isHost||t.mine?`<button class="x ${rtArm===t.id?"warnx":""}" data-act="rtdel" data-id="${esc(t.id)}" aria-label="消す">${rtArm===t.id?"消す":"×"}</button>`:""}</li>`).join("")}</ul></div>`:""}`;
   dockSet(isHost?`<button class="btn" data-act="ostart" ${v.players.length<2?"disabled":""}>${v.players.length<2?"友達が入るのを待ってる…":"出走！"}</button>`:"");
 }
 function oPick(v){
@@ -719,8 +794,9 @@ function oReveal(v){
     +(isHost?`<button class="btn ghost" data-act="onext">待たずに${nx}へ</button>${endBtn(v,"oendlap")}`:""));
 }
 function oFinal(v){
-  const isHost=N.role==="host";app.innerHTML=finalHTML(v,v.me)+specLine(v)+(v.specs.length?`<p class="sub">観戦の人は「同じメンバーでもう一回」で次のゲームから参加できる</p>`:"");
-  dockSet(isHost?`<button class="btn" data-act="oagain">同じメンバーでもう一回</button><button class="btn ghost" data-act="oquit">部屋を閉じる</button>`:`<button class="btn ghost" data-act="oquit">部屋から出る</button>`);
+  const isHost=N.role==="host";app.innerHTML=finalHTML(v,v.me)+specLine(v)+(v.specs.length?`<p class="sub">観戦の人は、次のゲームから参加できる</p>`:"");
+  dockSet(isHost?`<button class="btn" data-act="oagain">同じメンバー・同じ設定でもう一回</button><button class="btn ghost" data-act="oabort">待機所にもどる（設定を変える）</button><button class="btn ghost" data-act="oquit">部屋を閉じる</button>`
+    :`<p class="wait">部屋主が次をえらぶのを待ってね</p><button class="btn ghost" data-act="oquit">部屋から出る</button>`);
 }
 function renderOnline(){
   const v=V;quitB.hidden=false;if(N&&!N.chatOn)chatStart();
@@ -785,6 +861,9 @@ function act(a,d,el){
     try{navigator.clipboard.writeText(link).then(()=>{el.textContent="コピーした"},()=>{el.textContent="コピーできなかった"})}catch(e){el.textContent="コピーできなかった"}return}
   case"olaps":send({t:"laps",l:+d.l});return;
   case"oendlap":send({t:"endlap"});return;
+  case"olv":{const l=+d.l,cur=V.levels.slice(),i=cur.indexOf(l);if(i>=0){if(cur.length>1)cur.splice(i,1)}else cur.push(l);cur.sort();send({t:"levels",v:cur});return}
+  case"ort":send({t:"rtorder",v:d.v});return;
+  case"rtdel":if(rtArm!==d.id){rtArm=d.id;renderOnline();return}rtArm="";send({t:"rtdel",id:d.id});return;
   case"ook":send({t:"ok"});return;
   case"omenu":abortOpen=true;renderOnline();return;
   case"ocancel":abortOpen=false;renderOnline();return;
@@ -793,7 +872,7 @@ function act(a,d,el){
   case"taddroom":{const q=dr.q.trim(),o=dr.o.map(x=>x.trim()).filter(Boolean),m=document.getElementById("tmsg");
     if(!q||o.length<4){m.textContent="お題と、選択肢を4つ以上書いてね";return}
     const t={q:q.slice(0,40),o:o.slice(0,7).map(x=>x.slice(0,20)),by:(setup.me||"だれか").slice(0,10)};
-    if(N)N.ref.child("topics").push(t).catch(()=>{});if(dr.save)sharePub(t);
+    if(N)N.ref.child("topics").push({...t,c:CID}).catch(()=>{});if(dr.save)sharePub(t);
     dr={q:"",o:["","","","","","",""],save:dr.save};addMsg=`「${t.q}」を追加した！`;app.dataset.view="";renderOnline();return}
   case"ostart":send({t:"start"});return;
   case"oreroll":send({t:"reroll"});return;
