@@ -127,6 +127,8 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:#fff;ba
 .tfoot{display:flex;align-items:center;gap:10px;min-height:8px;padding-top:6px}
 .tfoot:empty{display:none}
 .tfoot .stamp{margin-left:0}
+.lvtag{display:inline-block;vertical-align:middle;font:13px/1 "Zen Kaku Gothic New",sans-serif;font-weight:900;padding:5px 9px;border-radius:999px;margin-left:4px;color:#fff;background:#7b5cd6;letter-spacing:0}
+.lvtag.lv3{background:#c2185b}
 @media(prefers-reduced-motion:reduce){.runner,.brow{animation:none}}
 </style>
 </head>
@@ -174,7 +176,61 @@ const TOPICS=[
 ["移動手段で好きなのは？",["電車","自転車","車の助手席","飛行機","新幹線","歩き","バス"]],
 ["ゲームで好きなジャンルは？",["RPG","パズル","対戦","スポーツ","ホラー","育成","ボードゲーム"]],
 ["気分が上がる空は？",["快晴","くもり","雨","雪","夕焼け","台風前のざわざわ","虹"]]
-].map(([q,o])=>({q,o}));
+].map(([q,o])=>({q,o,lv:1})).concat([
+["恋人に求めるものは？",["見た目","性格の相性","価値観が合う","金銭感覚","連絡のマメさ","笑いのツボ","家族を大事にする"]],
+["親友の条件は？",["秘密を守る","一緒にいて疲れない","本音を言ってくれる","困ったとき来てくれる","趣味が合う","連絡がなくても平気","笑いのツボが同じ"]],
+["言われたらいちばんへこむのは？",["つまんない","空気読めない","自分勝手","変わったね","期待してたのに","話聞いてる？","別にいいけど"]],
+["仕事を選ぶとき大事にしたいのは？",["給料","やりがい","人間関係","休みの多さ","安定","通勤のしやすさ","成長できる"]],
+["人に見られたくないのは？",["スマホの検索履歴","写真フォルダ","部屋の中","寝起きの顔","昔のSNS投稿","財布の中","LINEのトーク"]],
+["怒ったときどうなる？",["黙る","顔に出る","すぐ言う","泣く","一人になりたい","食べる・寝る","根に持つ"]],
+["自分の短所だと思うのは？",["めんどくさがり","優柔不断","頑固","心配性","飽きっぽい","人に頼れない","気分屋"]],
+["人生で大事にしたいのは？",["家族","友達","お金","自由な時間","仕事・夢","健康","好きなもの・推し"]],
+["落ち込んだときにしてほしいのは？",["そっとしておく","話を聞く","遊びに連れ出す","食べ物をくれる","アドバイス","一緒に怒ってくれる","いつもどおりにする"]],
+["10年後どうなっていたい？",["仕事で活躍","結婚している","好きな場所に住む","お金に困らない","友達と変わらず遊ぶ","自由に旅してる","健康でいる"]],
+["許せないのは？",["時間にルーズ","嘘をつく","人の悪口","約束を破る","お金にだらしない","店員に態度が悪い","既読無視"]],
+["実はちょっと苦手なのは？",["電話","初対面","大人数の飲み会","人に頼む","断る","写真を撮られる","一人でごはん"]],
+["恋愛でされたらうれしいのは？",["さりげない気づかい","サプライズ","毎日の連絡","ほめてくれる","一緒にいる時間","手紙","頼ってくれる"]],
+["自分の性格をひとことで言うと？",["まじめ","マイペース","お調子者","心配性","負けず嫌い","人見知り","世話焼き"]],
+["疲れのいちばんの原因は？",["人間関係","勉強・仕事","睡眠不足","お金","将来の不安","SNS","家のこと"]],
+["ついうらやましくなるのは？",["見た目","頭の良さ","友達の多さ","お金・家","才能","恋人がいる","自由な時間"]],
+["人を好きになるきっかけは？",["笑顔","優しさを見たとき","話が合う","一緒に何かやった","頼られた","ギャップ","見た目"]],
+["大学に入ってよかったことは？",["友達","自由な時間","バイト","勉強","サークル・部活","行動範囲が広がった","恋愛"]],
+["ほめられたいところは？",["見た目","センス","優しさ","がんばり","頭の良さ","おもしろさ","気づかい"]],
+["いちばんお金を使ってしまうのは？",["食べもの","推し","服","ゲーム・課金","友達との遊び","移動・旅行","コンビニ"]],
+["人生で一度はやってみたいのは？",["海外に住む","スカイダイビング","自分の店を持つ","本を出す","ステージに立つ","日本一周","世界一周"]],
+["一人の時間にいちばんしているのは？",["動画・SNS","音楽","ゲーム","寝る","考えごと","勉強","料理・家事"]],
+["友達とケンカしたら？",["自分から謝る","相手が謝るのを待つ","時間がたつのを待つ","とことん話す","別の友達に相談","なかったことにする","距離をおく"]],
+["初対面の人をまず見るところは？",["顔・表情","服装","話し方","声","姿勢","持ち物","まわりへの態度"]],
+["自分が得意だと思うのは？",["人の話を聞く","場を盛り上げる","計画を立てる","細かい作業","すぐ動く","人に教える","気持ちを切りかえる"]]
+].map(([q,o])=>({q,o,lv:2}))).concat([
+["人生でいちばんしんどかった時期は？",["小学生","中学生","高校生","受験のころ","大学に入ってから","今","まだない"]],
+["いちばん気にしているところは？",["見た目","性格","頭の良さ","運動","家のこと","人づきあい","話し方"]],
+["生きているうちにやり残したくないのは？",["大切な人に気持ちを伝える","家族孝行","夢をかなえる","行きたい場所に行く","好きなことを極める","誰かの役に立つ","恋愛"]],
+["いちばん失いたくないのは？",["家族","友達","恋人","健康","思い出","自分らしさ","自由"]],
+["本当の自分を見せられる相手は？",["家族","親友","恋人","ネットの友達","ペット","日記（自分だけ）","まだいない"]],
+["過去に戻れるならいつ？",["小学生","中学生","高校生","受験の前","去年","生まれる前からやり直し","戻らなくていい"]],
+["いちばん心に残っている言葉をくれたのは？",["親","先生","友達","恋人","知らない人","本・歌","自分で自分に"]],
+["いちばん怖いのは？",["一人になること","失敗すること","嫌われること","将来が見えないこと","大切な人を失うこと","自分が変わること","何者にもなれないこと"]],
+["友達づきあいで悩むのは？",["距離感","誘う・誘われない","グループの中の立ち位置","本音が言えない","連絡の頻度","気をつかいすぎる","悩んだことない"]],
+["結婚相手にゆずれない条件は？",["価値観","金銭感覚","家族との相性","性格","仕事・収入","子どもについての考え","一緒にいて楽"]],
+["自分の弱さを感じるのは？",["人に頼れないとき","流されたとき","うらやんだとき","先のばししたとき","言い返せなかったとき","謝れなかったとき","人と比べたとき"]],
+["家族にいちばん感謝しているのは？",["育ててくれた","好きにさせてくれた","お金を出してくれた","味方でいてくれた","ごはん","教えてくれた考え方","まだ言葉にできない"]],
+["今の自分に足りないと思うのは？",["自信","行動力","お金","時間","心の余裕","計画性","人に頼る力"]],
+["生きる意味にいちばん近いのは？",["好きな人と過ごす","楽しいことをする","誰かの役に立つ","夢をかなえる","成長する","推しを見届ける","まだわからない"]],
+["いちばん泣いたのは何で？",["別れ","失恋","悔しさ","家族のこと","映画・本・歌","友達のこと","覚えていない"]],
+["人からどう思われたい？",["優しい人","おもしろい人","頼れる人","かっこいい・かわいい人","頭がいい人","自由な人","一緒にいて楽な人"]],
+["つい嘘をついてしまうのは？",["場を丸くおさめたい","怒られたくない","見栄をはりたい","相手を傷つけたくない","めんどくさい","断りたい","ほぼつかない"]],
+["将来の不安でいちばん大きいのは？",["お金","仕事","健康","結婚・恋愛","家族のこと","ひとりになること","世の中の変化"]],
+["自分が変わったきっかけは？",["受験","大学入学","バイト","恋愛","友達との出会い","失敗","推しとの出会い"]],
+["人生でいちばんがんばったことは？",["受験","部活","バイト","人間関係","恋愛","趣味・推し活","今がんばってる"]],
+["誰にも言ってない本音に近いのは？",["実はさみしい","実は自信がない","実は将来が不安","実は無理してる","実は今がすごく楽しい","実は好きな人がいる","特にない"]],
+["自分を大事にできていないところは？",["睡眠","食事","お金の使い方","人に合わせすぎ","休まない","自分を責める","ちゃんと大事にできてる"]],
+["今いちばん会いたい人は？",["家族","昔の友達","恩師","推し","好きな人","もう会えない人","今のままで満足"]],
+["恋愛でいちばん傷つくのは？",["既読無視","嘘","比べられる","後回しにされる","気持ちが冷めたのを感じる","束縛","秘密にされる"]],
+["自分のことを好きだと思える瞬間は？",["人の役に立てたとき","何かをやりとげたとき","ほめられたとき","好きなことをしてるとき","おしゃれできた日","誰かを笑わせたとき","あまりない"]],
+["今の人間関係でいちばん大切なのは？",["家族","親友","恋人","サークル・部活の仲間","バイト先の人","ネットの友達","まだ探してる"]]
+].map(([q,o])=>({q,o,lv:3})));
+const LV=[[1,"ゆるい"],[2,"ちょい深"],[3,"ディープ"]];
 const PAY=[["◎","順位まで当たり（1つにつき）",2],["○","3位以内には入ってた（1つにつき）",1],["ぴったり！","3つとも順位まで全部当たり",3],["ぜんぶ入り","3つとも3位以内に入ってた（順番はちがう）",1]];
 const ONLINE_URL="https://kokd8r0.github.io/kachikan-derby/";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -183,7 +239,7 @@ const app=document.getElementById("app"),dock=document.getElementById("dock"),do
 let qs;try{qs=new URLSearchParams(location.search)}catch(e){qs=new URLSearchParams("")}
 const joinCode=(qs.get("room")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4);
 let custom=store.get("kd-custom",[]);
-let setup=Object.assign({names:["","",""],laps:1,mix:true,tab:"local",me:"",code:""},store.get("kd-setup",{}));
+let setup=Object.assign({names:["","",""],laps:1,mix:true,tab:"local",me:"",code:"",levels:[1,2]},store.get("kd-setup",{}));
 if(joinCode){setup.tab="online";setup.code=joinCode}
 let S=null,sel=[],quitArm=false;
 let N=null,H=null,V=null,netMsg="",editing=false,raceKey="";
@@ -206,12 +262,14 @@ function endBtn(st,act){if(st.laps>0)return"";const lap=Math.floor(st.round/st.p
   return st.endLap>0?`<button class="btn ghost" data-act="${act}">${st.endLap}周目の最後で終わる予定（取り消す）</button>`:`<button class="btn ghost" data-act="${act}">この周（${lap}周目）で終わりにする</button>`}
 function others(st){const n=st.players.length,p=parentOf(st),r=[];for(let k=1;k<n;k++)r.push((p+k)%n);return r}
 function drawTopic(st){
-  const all=st.mix?TOPICS.concat(custom):TOPICS.slice();
+  const lv=st.levels&&st.levels.length?st.levels:[1,2];
+  const base=TOPICS.filter(t=>lv.includes(t.lv)),all=st.mix?base.concat(custom):base;
   let left=all.map((t,i)=>i).filter(i=>!st.used.includes(i));
   if(!left.length){st.used=[];left=all.map((t,i)=>i)}
   const i=left[Math.floor(Math.random()*left.length)];st.used.push(i);st.topic=all[i];
 }
 function applyScores(st){for(const pi of others(st))if(st.preds[pi])st.players[pi].s+=judge(st.preds[pi],st.ans)[1]}
+function qHTML(t){const n=(LV.find(x=>x[0]===t.lv)||[])[1];return `<div class="q">${esc(t.q)}${t.lv>1?` <span class="lvtag lv${t.lv}">${n}</span>`:""}</div>`}
 function gate(i){const g=GATE[i];return `<span class="gate" style="--g:${g[0]};--gi:${g[1]}">${i+1}</span>`}
 function dockSet(h){dockIn.innerHTML=h;dock.hidden=!h}
 function optsHTML(topic,live){
@@ -235,7 +293,7 @@ function revealHTML(st,me){
     const bonus=kind==="ぴったり！"?"ボーナス +3":kind==="ぜんぶ入り"?"ボーナス +1":"";
     return `<div class="tk"><header><span>${nm}の予想</span><span class="tpt">${pt}点</span></header><div class="pk">${pk}
     <div class="tfoot">${kind&&kind!=="はずれ"?`<span class="stamp">${kind}</span><span class="sub">${bonus}</span>`:pt?"":`<span class="stamp miss">はずれ</span>`}</div></div></div>`}).join("");
-  return `<span class="race">${prog(st)} の結果</span><div class="q">${esc(st.topic.q)}</div>
+  return `<span class="race">${prog(st)} の結果</span>${qHTML(st.topic)}
   <div class="board"><h3>${esc(pn)}さんの答え</h3>${board}</div>
   <p class="sub" style="margin-top:12px"><span class="nw">◎ 順位まで当たり 2点</span>　<span class="nw">○ 3位以内には入ってた 1点</span>　<span class="nw">× はずれ</span></p>
   <div class="tickets">${tks}</div><h2>いまの順位</h2>${scoreHTML(st.players,me)}`;
@@ -246,6 +304,7 @@ function vSetup(){
   const runners=GATE.map((g,i)=>`<span class="runner" style="--g:${g[0]};--gi:${g[1]};left:${6+i*13}%;top:${48+((i*37)%5)*24}px;--d:${(i*.13).toFixed(2)}s;margin-left:${[14,-6,30,4,-10,22,0][i]}px">${i+1}</span>`).join("");
   const on=setup.tab==="online";
   const lapsSeg=`<div class="seg">${LAPS.map(l=>`<button class="chip ${setup.laps===l?"on":""}" data-act="laps" data-l="${l}">${lapName(l)}</button>`).join("")}</div>`;
+  const lvSeg=`<div class="panel"><h2 style="margin-top:0">お題の深さ</h2><p class="sub">いくつでも選べる。選んだ深さのお題がまざって出る</p><div class="seg">${LV.map(([l,n])=>`<button class="chip ${setup.levels.includes(l)?"on":""}" data-act="lv" data-l="${l}">${n}（${TOPICS.filter(t=>t.lv===l).length}）</button>`).join("")}</div></div>`;
   const pay=`<div class="panel"><h2 style="margin-top:0">点数</h2><table class="pay">${PAY.map((p,i)=>`<tr><td><b>${i>1?"ボーナス　":""}${p[0]}</b><br><span class="sub">${p[1]}</span></td><td>${i>1?"+":""}${p[2]}点</td></tr>`).join("")}</table><p class="sub">全部ぴったりなら 2点×3＋ボーナス3点＝最高9点</p></div>`;
   const cl=custom.map((t,i)=>`<li><span>${esc(t.q)}</span><button class="x" data-act="cdel" data-i="${i}" aria-label="削除">×</button></li>`).join("");
   const cust=`<div class="panel"><details ${custom.length?"open":""}><summary>自分でお題を作る（${custom.length}個）</summary>
@@ -259,7 +318,7 @@ function vSetup(){
     const rows=setup.names.map((n,i)=>`<div class="prow">${gate(i)}<input class="in" id="nm${i}" data-nm="${i}" maxlength="10" placeholder="なまえ" value="${esc(n)}">${setup.names.length>2?`<button class="x" data-act="rm" data-i="${i}" aria-label="削除">×</button>`:""}</div>`).join("");
     body=`<div class="panel"><h2 style="margin-top:0">出走メンバー（2〜6人）</h2>${rows}
     ${setup.names.length<6?`<button class="btn ghost" data-act="add">＋ 追加</button>`:""}</div>
-    <div class="panel"><h2 style="margin-top:0">何周する？</h2><p class="sub">1周＝全員が1回ずつ親をやる。「終わるまで」は好きなところで終われる</p>${lapsSeg}</div>${pay}${cust}`;
+    <div class="panel"><h2 style="margin-top:0">何周する？</h2><p class="sub">1周＝全員が1回ずつ親をやる。「終わるまで」は好きなところで終われる</p>${lapsSeg}</div>${lvSeg}${pay}${cust}`;
     dockSet(`<button class="btn" data-act="start">出走！</button>`);
   }else{
     const away=ONLINE_URL.startsWith("http")&&!location.href.startsWith(ONLINE_URL);
@@ -271,7 +330,7 @@ function vSetup(){
     <div class="prow"><input class="in code-in" id="rc" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" value="${esc(setup.code)}"><button class="chip on" data-act="join">入る</button></div></div>
     <div class="panel"><h2 style="margin-top:0">部屋を作る</h2><p class="sub">それぞれ自分のスマホで参加する。作った人のスマホが部屋になるので、遊んでいる間は画面を閉じないでね</p>
     <h3 class="h3">何周する？</h3>${lapsSeg}
-    <button class="btn" data-act="create">部屋を作る</button></div>${pay}${cust}`;
+    <button class="btn" data-act="create">部屋を作る</button></div>${lvSeg}${pay}${cust}`;
     dockSet("");
   }
   app.innerHTML=`<div class="turf" aria-hidden="true">${runners}</div>
@@ -283,13 +342,13 @@ function vSetup(){
 function startGame(){
   const names=setup.names.map(n=>n.trim()).filter(Boolean);
   while(names.length<2)names.push("プレイヤー"+(names.length+1));
-  S={phase:"topic",players:names.map(n=>({n,s:0})),laps:setup.laps,mix:setup.mix,round:0,used:[],topic:null,ans:null,preds:{},queue:[],cur:-1};
+  S={phase:"topic",players:names.map(n=>({n,s:0})),laps:setup.laps,mix:setup.mix,levels:setup.levels.slice(),round:0,used:[],topic:null,ans:null,preds:{},queue:[],cur:-1};
   drawTopic(S);
 }
 function vTopic(){
   const p=S.players[parentOf(S)];
   app.innerHTML=`<span class="race">${prog(S)}</span><div class="who">親<b>${esc(p.n)}</b></div>
-  <div class="q">${esc(S.topic.q)}</div>${optsHTML(S.topic,false)}<button class="btn ghost" data-act="reroll">別のお題にする</button>`;
+  ${qHTML(S.topic)}${optsHTML(S.topic,false)}<button class="btn ghost" data-act="reroll">別のお題にする</button>`;
   dockSet(`<button class="btn" data-act="toParent">${esc(p.n)}さんが順位を決める</button>`);
 }
 function vPass(){
@@ -302,7 +361,7 @@ function vPick(){
   const isP=S.cur===parentOf(S),pn=S.players[parentOf(S)].n,me=S.players[S.cur].n;
   app.innerHTML=`<span class="race">${prog(S)}</span>
   <div class="who">${isP?`<span>あなたの1〜3位を決めて</span>`:`<span><b>${esc(pn)}</b>さんの1〜3位を予想</span>`}</div>
-  <div class="q">${esc(S.topic.q)}</div><p class="sub">1位から順にタップ。もう一度タップで取り消し</p>${optsHTML(S.topic,true)}
+  ${qHTML(S.topic)}<p class="sub">1位から順にタップ。もう一度タップで取り消し</p>${optsHTML(S.topic,true)}
   ${sel.length?`<button class="btn ghost" data-act="clear">選びなおす</button>`:""}`;
   dockSet(`<button class="btn" data-act="lock" ${sel.length<3?"disabled":""}>${sel.length<3?`あと${3-sel.length}つ選んでね`:`${esc(me)}の${isP?"順位":"予想"}で決定`}</button>`);
 }
@@ -347,7 +406,7 @@ async function hostCreate(resume){
     let key=store.get("kd-hostkey","");if(!key){key=CID+"h";store.set("kd-hostkey",key)}
     if(!resume)await withTimeout(ref.set({t:firebase.database.ServerValue.TIMESTAMP,hostCid:key}),10000);
     N={role:"host",code,ref,offs:[]};
-    H=resume?fixH(old.h):{phase:"lobby",players:[{n:setup.me,s:0,on:true,cid:CID}],laps:setup.laps,round:0,used:[],topic:null,ans:null,preds:{},mix:setup.mix};
+    H=resume?fixH(old.h):{phase:"lobby",players:[{n:setup.me,s:0,on:true,cid:CID}],laps:setup.laps,round:0,used:[],topic:null,ans:null,preds:{},mix:setup.mix,levels:setup.levels.slice()};
     H.players[0].cid=CID;H.players[0].on=true;
     store.set("kd-host",{code});
     const hon=ref.child("hostOn");hon.set(true);hon.onDisconnect().remove();
@@ -459,7 +518,7 @@ function oPick(v){
   const tools=isHost?`${!v.players[par].on&&!v.players[par].done?`<button class="btn ghost" data-act="oskip">親がいないので、この人の番をとばす</button>`:""}
   ${v.players[par].done&&v.players.some((p,i)=>i!==par&&p.on&&!p.done)?`<button class="btn ghost" data-act="oforce">待たずに結果発表する</button>`:""}`:"";
   app.innerHTML=`<span class="race">${prog(v)}</span><div class="who">親<b>${esc(pn)}</b>${isP?"（あなた）":""}</div>
-  <div class="q">${esc(v.topic.q)}</div>${statusHTML(v)}${mid}${tools}`;
+  ${qHTML(v.topic)}${statusHTML(v)}${mid}${tools}`;
   dockSet(locked?"":`<button class="btn" data-act="opick" ${sel.length<3?"disabled":""}>${sel.length<3?`あと${3-sel.length}つ選んでね`:"これで決定"}</button>`);
 }
 function oReveal(v){
@@ -499,6 +558,7 @@ function act(a,d,el){
   case"rm":setup.names.splice(+d.i,1);break;
   case"laps":setup.laps=+d.l;break;
   case"mix":setup.mix=!setup.mix;break;
+  case"lv":{const l=+d.l,i=setup.levels.indexOf(l);if(i>=0){if(setup.levels.length>1)setup.levels.splice(i,1)}else setup.levels.push(l);setup.levels.sort();break}
   case"cadd":{const q=document.getElementById("cq").value.trim(),o=Array.from({length:7},(_,i)=>document.getElementById("co"+i).value.trim());
     if(!q||o.some(x=>!x)){document.getElementById("cmsg").textContent="お題と選択肢7つを全部うめてね";return}
     custom.push({q,o});store.set("kd-custom",custom);break}
