@@ -178,6 +178,7 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:#fff;ba
 .specs{margin-top:12px}
 .code.word{font-size:clamp(34px,11vw,56px);letter-spacing:.02em;overflow-wrap:anywhere}
 .x.ed{margin-right:6px;font-size:16px}.x.ed.on{outline:3px solid #1e8e4e;outline-offset:1px}
+.rdy{font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--line,#e5ece7);color:var(--sub,#667)}.rdy.on{background:#1e8e4e;color:#fff}
 @media(prefers-reduced-motion:reduce){.runner,.brow{animation:none}}
 </style>
 </head>
@@ -621,7 +622,7 @@ async function hostCreate(resume){
       for(let k=H.players.length-1;k>0;k--){const p=H.players[k],now=!!on[p.cid];if(p.on!==now){ch=true;
         if(!now&&H.phase==="lobby"){H.players.splice(k,1);ref.child("map/"+p.cid).remove()}else p.on=now}}
       H.specs=H.specs||[];for(let k=H.specs.length-1;k>=0;k--){if(!on[H.specs[k].cid]){ref.child("map/"+H.specs[k].cid).remove();H.specs.splice(k,1);ch=true}}
-      if(ch){if(H.phase==="lobby")remap();if(H.phase==="pick")maybeReveal();if(H.phase==="reveal")maybeNext();sync()}});
+      if(ch){if(H.phase==="lobby"){remap();maybeStart()}if(H.phase==="pick")maybeReveal();if(H.phase==="reveal")maybeNext();sync()}});
     netMsg="";sync();
   }catch(e){failNet("server",e&&e.message)}
 }
@@ -652,6 +653,7 @@ function hostAct(pi,d){
   switch(d.t){
   case"laps":if(isHost&&h.phase==="lobby")h.laps=LAPS.includes(d.l)?d.l:1;break;
   case"endlap":if(isHost&&h.laps===0&&h.phase!=="lobby"&&h.phase!=="final")h.endLap=h.endLap>0?0:Math.floor(h.round/h.players.length)+1;break;
+  case"ready":if(h.phase==="lobby"&&h.players[pi]){h.ready=h.ready||{};const c=h.players[pi].cid;if(h.ready[c])delete h.ready[c];else h.ready[c]=true;maybeStart()}break;
   case"start":if(isHost&&h.phase==="lobby"&&h.players.length>=2){h.round=0;newRace()}break;
   case"reroll":if((pi===par||isHost)&&h.phase==="pick"&&!h.ans&&!Object.keys(h.preds).length)drawTopic(h);break;
   case"pick":if(h.phase==="pick"&&validSel(d.sel)&&d.sel.every(x=>x<h.topic.o.length)){if(pi===par)h.ans=d.sel.slice();else h.preds[pi]=d.sel.slice();maybeReveal()}break;
@@ -674,14 +676,15 @@ function hostAct(pi,d){
 }
 function promote(){const h=H;h.specs=h.specs||[];while(h.specs.length&&h.players.length<MAXP){const x=h.specs.shift();
     if(!x.on){N.ref.child("map/"+x.cid).remove();continue}h.players.push({n:x.n,s:0,on:true,cid:x.cid});N.ref.child("map/"+x.cid).set(h.players.length-1)}}
-function newRace(){H.phase="pick";H.ans=null;H.preds={};H.ok={};drawTopic(H)}
+function maybeStart(){const h=H;if(!h||h.phase!=="lobby")return false;const on=h.players.filter(p=>p.on);if(on.length<2||!on.every(p=>h.ready&&h.ready[p.cid]))return false;h.round=0;newRace();return true}
+function newRace(){H.phase="pick";H.ans=null;H.preds={};H.ok={};H.ready={};drawTopic(H)}
 function maybeNext(){const h=H;if(h.phase==="reveal"&&h.players.every((p,i)=>!p.on||(h.ok&&h.ok[i])))nextRace()}
 function nextRace(){if(advance(H))H.phase="final";else newRace()}
 function maybeReveal(){const h=H;if(h.ans&&others(h).every(i=>h.preds[i]||!h.players[i].on)){applyScores(h);h.phase="reveal"}}
 function viewFor(i){
   const h=H,par=h.players.length?parentOf(h):0,rv=h.phase==="reveal"||h.phase==="final";
   return {cut:!!h.cut,word:h.word||"",specs:(h.specs||[]).filter(x=>x.on).map(x=>x.n),levels:h.levels||[1,2],phase:h.phase,code:N.code,me:i,laps:h.laps,endLap:h.endLap||0,round:h.round,topic:h.topic,
-    players:h.players.map((p,k)=>({n:p.n,s:p.s,on:p.on,done:h.phase==="pick"&&(k===par?!!h.ans:!!h.preds[k]),ok:h.phase==="reveal"&&!!(h.ok&&h.ok[k])})),
+    players:h.players.map((p,k)=>({n:p.n,s:p.s,on:p.on,done:h.phase==="pick"&&(k===par?!!h.ans:!!h.preds[k]),ok:h.phase==="reveal"&&!!(h.ok&&h.ok[k]),rd:h.phase==="lobby"&&!!(h.ready&&h.ready[p.cid])})),
     ans:rv?h.ans:null,preds:rv?h.preds:{},rt:(h.roomTopics||[]).map(t=>({id:t.id,q:t.q,o:t.o,used:(h.usedRoom||[]).includes(t.id),mine:i>=0&&!!h.players[i]&&t.c===h.players[i].cid})),rtOrder:h.rtOrder||"first",mySel:i<0?null:h.phase==="pick"?(i===par?h.ans:(h.preds[i]||null)):null};
 }
 function normV(v){v.specs=v.specs||[];v.rt=v.rt||[];v.levels=v.levels||[1,2];v.preds=v.preds||{};v.ans=v.ans||null;v.mySel=v.mySel||null;v.topic=v.topic||null;v.players=v.players||[];return v}
@@ -754,7 +757,7 @@ function oLobby(v){
   }
   lastRt=v.rt;if(dr.edit&&!v.rt.some(t=>t.id===dr.edit)){dr={q:"",o:["","","","","","",""],save:dr.save,edit:"",pedit:""};addMsg="直していたお題が消された";app.dataset.view="";return renderOnline()}
   const lvn=v.levels.map(l=>(LV.find(x=>x[0]===l)||[])[1]).filter(Boolean).join("・");
-  document.getElementById("lobbyDyn").innerHTML=`<div class="panel"><h2 style="margin-top:0">参加メンバー（${v.players.length}/${MAXP}）</h2>${v.players.map((p,i)=>`<div class="prow">${gate(i)}<b style="flex:1">${esc(p.n)}</b><span class="sub">${i===0?"部屋主":""}${i===v.me?"（あなた）":""}</span></div>`).join("")}</div>
+  document.getElementById("lobbyDyn").innerHTML=`<div class="panel"><h2 style="margin-top:0">参加メンバー（${v.players.length}/${MAXP}）</h2>${v.players.map((p,i)=>`<div class="prow">${gate(i)}<b style="flex:1">${esc(p.n)}<span class="sub" style="font-weight:400">${i===0?"　部屋主":""}${i===v.me?"（あなた）":""}</span></b><span class="rdy ${p.rd?"on":""}">${p.rd?"準備OK":"まだ"}</span></div>`).join("")}<p class="sub" style="margin-bottom:0">${v.players.length<2?"友達が入るのを待ってる…":"全員が「準備OK」を押したら始まる"}</p></div>
   ${isHost?`<div class="panel"><h2 style="margin-top:0">何周する？</h2><p class="sub">1周＝全員が1回ずつ親をやる</p><div class="seg">${LAPS.map(l=>`<button class="chip ${v.laps===l?"on":""}" data-act="olaps" data-l="${l}">${lapName(l)}</button>`).join("")}</div></div>`
   :`<p class="sub" style="margin-top:14px">${v.laps>0?`${v.laps}周（1周＝全員が1回ずつ親）`:"終わるまで続ける"}の予定</p>`}
   ${isHost?`<div class="panel"><h2 style="margin-top:0">お題の種類</h2><p class="sub">いくつでも選べる</p><div class="seg">${LV.filter(([l])=>l>0||getDb()).map(([l,n])=>`<button class="chip ${v.levels.includes(l)?"on":""}" data-act="olv" data-l="${l}">${n}</button>`).join("")}</div></div>`
@@ -764,7 +767,8 @@ function oLobby(v){
   ${isHost?`<p class="sub" style="margin-top:0">いつ出す？</p><div class="seg" style="margin-bottom:8px">${[["first","最初のほう"],["random","ランダム"],["last","最後のほう"]].map(([k,n])=>`<button class="chip ${v.rtOrder===k?"on":""}" data-act="ort" data-v="${k}">${n}</button>`).join("")}</div>`
   :`<p class="sub" style="margin-top:0">出るタイミング：${{first:"最初のほう",random:"ランダム",last:"最後のほう"}[v.rtOrder]||"最初のほう"}</p>`}
   <ul class="clist">${v.rt.map(t=>`<li><span>${esc(t.q)}${t.mine||t.used?`<br><span class="sub">${[t.mine?"自分のお題":"",t.used?"出題ずみ":""].filter(Boolean).join("・")}</span>`:""}</span>${isHost||t.mine?`<button class="x ed ${dr.edit===t.id?"on":""}" data-act="rtedit" data-id="${esc(t.id)}" aria-label="直す">✎</button><button class="x ${rtArm===t.id?"warnx":""}" data-act="rtdel" data-id="${esc(t.id)}" aria-label="消す">${rtArm===t.id?"消す":"×"}</button>`:""}</li>`).join("")}</ul></div>`:""}`;
-  dockSet(isHost?`<button class="btn" data-act="ostart" ${v.players.length<2?"disabled":""}>${v.players.length<2?"友達が入るのを待ってる…":"出走！"}</button>`:"");
+  const meRd=!!(v.players[v.me]&&v.players[v.me].rd),nRd=v.players.filter(p=>p.rd).length;
+  if(v.me<0)dockSet("");else dockSet(`<button class="btn ${meRd?"ghost":""}" data-act="oready">${meRd?`準備OK！（${nRd}/${v.players.length}）　取り消す`:`準備OK（${nRd}/${v.players.length}）`}</button>${isHost&&v.players.length>=2?`<button class="linkbtn" data-act="ostart">全員そろわなくても出走する</button>`:""}`);
 }
 function oPick(v){
   const par=parentOf(v),me=v.me,isP=me===par,isHost=N.role==="host",pn=v.players[par].n;
@@ -890,6 +894,7 @@ function act(a,d,el){
     if(N)N.ref.child("topics").push({...t,c:CID}).catch(()=>{});if(dr.save)sharePub(t);
     dr={q:"",o:["","","","","","",""],save:dr.save};addMsg=`「${t.q}」を追加した！`;app.dataset.view="";renderOnline();return}
   case"ostart":send({t:"start"});return;
+  case"oready":send({t:"ready"});return;
   case"oreroll":send({t:"reroll"});return;
   case"opick":if(sel.length<3)return;editing=false;send({t:"pick",sel:sel.slice()});if(N&&N.role!=="host")renderOnline();return;
   case"edit":editing=true;sel=V.mySel?V.mySel.slice():[];renderOnline();return;
