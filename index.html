@@ -148,7 +148,8 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:#fff;ba
 <script src="firebase-database-compat.js"></script>
 <script>
 {
-const GATE=[["#ffffff","#1a1a1a"],["#222222","#ffffff"],["#e53935","#ffffff"],["#1e63d6","#ffffff"],["#ffd21f","#1a1a1a"],["#1f9d55","#ffffff"],["#ff8a1f","#1a1a1a"]];
+const GATE=[["#ffffff","#1a1a1a"],["#222222","#ffffff"],["#e53935","#ffffff"],["#1e63d6","#ffffff"],["#ffd21f","#1a1a1a"],["#1f9d55","#ffffff"],["#ff8a1f","#1a1a1a"],["#f48fb1","#1a1a1a"],["#7e57c2","#ffffff"],["#4fc3f7","#1a1a1a"]];
+const MAXP=10;
 const TOPICS=[
 ["休みの日の朝、いちばんしたいことは？",["二度寝","スマホを見る","朝ごはんをちゃんと作る","散歩","シャワー","ゲーム","音楽をかける"]],
 ["コンビニで買うとうれしいのは？",["からあげ","おにぎり","スイーツ","肉まん","アイス","コーヒー","新作のお菓子"]],
@@ -315,7 +316,7 @@ function revealHTML(st,me){
 
 /* ---------- 設定画面 ---------- */
 function vSetup(){
-  const runners=GATE.map((g,i)=>`<span class="runner" style="--g:${g[0]};--gi:${g[1]};left:${6+i*13}%;top:${48+((i*37)%5)*24}px;--d:${(i*.13).toFixed(2)}s;margin-left:${[14,-6,30,4,-10,22,0][i]}px">${i+1}</span>`).join("");
+  const runners=GATE.slice(0,7).map((g,i)=>`<span class="runner" style="--g:${g[0]};--gi:${g[1]};left:${6+i*13}%;top:${48+((i*37)%5)*24}px;--d:${(i*.13).toFixed(2)}s;margin-left:${[14,-6,30,4,-10,22,0][i]}px">${i+1}</span>`).join("");
   const on=setup.tab==="online";
   const lapsSeg=`<div class="seg">${LAPS.map(l=>`<button class="chip ${setup.laps===l?"on":""}" data-act="laps" data-l="${l}">${lapName(l)}</button>`).join("")}</div>`;
   const hasDb=!!getDb();
@@ -333,8 +334,8 @@ function vSetup(){
   let body;
   if(!on){
     const rows=setup.names.map((n,i)=>`<div class="prow">${gate(i)}<input class="in" id="nm${i}" data-nm="${i}" maxlength="10" placeholder="なまえ" value="${esc(n)}">${setup.names.length>2?`<button class="x" data-act="rm" data-i="${i}" aria-label="削除">×</button>`:""}</div>`).join("");
-    body=`<div class="panel"><h2 style="margin-top:0">出走メンバー（2〜6人）</h2>${rows}
-    ${setup.names.length<6?`<button class="btn ghost" data-act="add">＋ 追加</button>`:""}</div>
+    body=`<div class="panel"><h2 style="margin-top:0">出走メンバー（2〜${MAXP}人）</h2>${rows}
+    ${setup.names.length<MAXP?`<button class="btn ghost" data-act="add">＋ 追加</button>`:""}</div>
     <div class="panel"><h2 style="margin-top:0">何周する？</h2><p class="sub">1周＝全員が1回ずつ親をやる。「終わるまで」は好きなところで終われる</p>${lapsSeg}</div>${lvSeg}${pay}${cust}`;
     dockSet(`<button class="btn" data-act="start">出走！</button>`);
   }else{
@@ -446,7 +447,7 @@ function hostMsg(cid,d){
     let i=H.players.findIndex((p,k)=>k>0&&p.cid===cid);
     if(i<0)i=H.players.findIndex((p,k)=>k>0&&p.n===name&&(!p.on||H.phase!=="lobby"));
     if(i<0){
-      const ng=H.players.some(p=>p.n===name)?"その名前はもう使われてるよ。ちがう名前にしてね":H.phase!=="lobby"?"ゲーム中なので今は入れないよ":H.players.length>=6?"満員（6人まで）":"";
+      const ng=H.players.some(p=>p.n===name)?"その名前はもう使われてるよ。ちがう名前にしてね":H.phase!=="lobby"?"ゲーム中なので今は入れないよ":H.players.length>=MAXP?`満員（${MAXP}人まで）`:"";
       if(ng){N.ref.child("err/"+cid).set(ng);return}
       H.players.push({n:name,s:0,on:true,cid});i=H.players.length-1;
     }else{const old=H.players[i].cid;if(old&&old!==cid)N.ref.child("map/"+old).remove();H.players[i].cid=cid;H.players[i].on=true}
@@ -527,7 +528,7 @@ function oLobby(v){
     app.dataset.view=key;
   }
   const lvn=v.levels.map(l=>(LV.find(x=>x[0]===l)||[])[1]).filter(Boolean).join("・");
-  document.getElementById("lobbyDyn").innerHTML=`<div class="panel"><h2 style="margin-top:0">参加メンバー（${v.players.length}/6）</h2>${v.players.map((p,i)=>`<div class="prow">${gate(i)}<b style="flex:1">${esc(p.n)}</b><span class="sub">${i===0?"部屋主":""}${i===v.me?"（あなた）":""}</span></div>`).join("")}</div>
+  document.getElementById("lobbyDyn").innerHTML=`<div class="panel"><h2 style="margin-top:0">参加メンバー（${v.players.length}/${MAXP}）</h2>${v.players.map((p,i)=>`<div class="prow">${gate(i)}<b style="flex:1">${esc(p.n)}</b><span class="sub">${i===0?"部屋主":""}${i===v.me?"（あなた）":""}</span></div>`).join("")}</div>
   ${isHost?`<div class="panel"><h2 style="margin-top:0">何周する？</h2><p class="sub">1周＝全員が1回ずつ親をやる</p><div class="seg">${LAPS.map(l=>`<button class="chip ${v.laps===l?"on":""}" data-act="olaps" data-l="${l}">${lapName(l)}</button>`).join("")}</div></div>`
   :`<p class="sub" style="margin-top:14px">${v.laps>0?`${v.laps}周（1周＝全員が1回ずつ親）`:"終わるまで続ける"}の予定</p>`}
   <p class="sub">お題の種類：${esc(lvn)}</p>
