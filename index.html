@@ -196,7 +196,14 @@ function judge(p,a){
   return [bonus||(pt?"":"はずれ"),pt];
 }
 const parentOf=st=>st.round%st.players.length;
-const total=st=>st.players.length*st.laps;
+const total=st=>st.laps>0?st.players.length*st.laps:Infinity;
+const LAPS=[1,2,3,4,5,0],lapName=l=>l>0?l+"周":"終わるまで";
+function prog(st){const n=st.players.length,lap=Math.floor(st.round/n)+1,k=st.round%n+1;return `${lap}周目 ${k}/${n}人目`+(st.laps>0?`（全${st.laps}周）`:"")}
+function isLast(st){const n=st.players.length;return st.round+1>=total(st)||(st.endLap>0&&st.round+1>=st.endLap*n)}
+function advance(st){st.round++;return st.round>=total(st)||(st.endLap>0&&st.round>=st.endLap*st.players.length)}
+function lapsDone(st){return Math.max(1,Math.ceil(st.round/st.players.length))}
+function endBtn(st,act){if(st.laps>0)return"";const lap=Math.floor(st.round/st.players.length)+1;
+  return st.endLap>0?`<button class="btn ghost" data-act="${act}">${st.endLap}周目の最後で終わる予定（取り消す）</button>`:`<button class="btn ghost" data-act="${act}">この周（${lap}周目）で終わりにする</button>`}
 function others(st){const n=st.players.length,p=parentOf(st),r=[];for(let k=1;k<n;k++)r.push((p+k)%n);return r}
 function drawTopic(st){
   const all=st.mix?TOPICS.concat(custom):TOPICS.slice();
@@ -228,7 +235,7 @@ function revealHTML(st,me){
     const bonus=kind==="ぴったり！"?"ボーナス +3":kind==="ぜんぶ入り"?"ボーナス +1":"";
     return `<div class="tk"><header><span>${nm}の予想</span><span class="tpt">${pt}点</span></header><div class="pk">${pk}
     <div class="tfoot">${kind&&kind!=="はずれ"?`<span class="stamp">${kind}</span><span class="sub">${bonus}</span>`:pt?"":`<span class="stamp miss">はずれ</span>`}</div></div></div>`}).join("");
-  return `<span class="race">第${st.round+1}レース 結果</span><div class="q">${esc(st.topic.q)}</div>
+  return `<span class="race">${prog(st)} の結果</span><div class="q">${esc(st.topic.q)}</div>
   <div class="board"><h3>${esc(pn)}さんの答え</h3>${board}</div>
   <p class="sub" style="margin-top:12px"><span class="nw">◎ 順位まで当たり 2点</span>　<span class="nw">○ 3位以内には入ってた 1点</span>　<span class="nw">× はずれ</span></p>
   <div class="tickets">${tks}</div><h2>いまの順位</h2>${scoreHTML(st.players,me)}`;
@@ -238,7 +245,7 @@ function revealHTML(st,me){
 function vSetup(){
   const runners=GATE.map((g,i)=>`<span class="runner" style="--g:${g[0]};--gi:${g[1]};left:${6+i*13}%;top:${48+((i*37)%5)*24}px;--d:${(i*.13).toFixed(2)}s;margin-left:${[14,-6,30,4,-10,22,0][i]}px">${i+1}</span>`).join("");
   const on=setup.tab==="online";
-  const lapsSeg=`<div class="seg">${[1,2,3].map(l=>`<button class="chip ${setup.laps===l?"on":""}" data-act="laps" data-l="${l}">${l}周</button>`).join("")}</div>`;
+  const lapsSeg=`<div class="seg">${LAPS.map(l=>`<button class="chip ${setup.laps===l?"on":""}" data-act="laps" data-l="${l}">${lapName(l)}</button>`).join("")}</div>`;
   const pay=`<div class="panel"><h2 style="margin-top:0">点数</h2><table class="pay">${PAY.map((p,i)=>`<tr><td><b>${i>1?"ボーナス　":""}${p[0]}</b><br><span class="sub">${p[1]}</span></td><td>${i>1?"+":""}${p[2]}点</td></tr>`).join("")}</table><p class="sub">全部ぴったりなら 2点×3＋ボーナス3点＝最高9点</p></div>`;
   const cl=custom.map((t,i)=>`<li><span>${esc(t.q)}</span><button class="x" data-act="cdel" data-i="${i}" aria-label="削除">×</button></li>`).join("");
   const cust=`<div class="panel"><details ${custom.length?"open":""}><summary>自分でお題を作る（${custom.length}個）</summary>
@@ -252,7 +259,7 @@ function vSetup(){
     const rows=setup.names.map((n,i)=>`<div class="prow">${gate(i)}<input class="in" id="nm${i}" data-nm="${i}" maxlength="10" placeholder="なまえ" value="${esc(n)}">${setup.names.length>2?`<button class="x" data-act="rm" data-i="${i}" aria-label="削除">×</button>`:""}</div>`).join("");
     body=`<div class="panel"><h2 style="margin-top:0">出走メンバー（2〜6人）</h2>${rows}
     ${setup.names.length<6?`<button class="btn ghost" data-act="add">＋ 追加</button>`:""}</div>
-    <div class="panel"><h2 style="margin-top:0">何周する？</h2><p class="sub">全員が同じ回数ずつ親をやる</p>${lapsSeg}</div>${pay}${cust}`;
+    <div class="panel"><h2 style="margin-top:0">何周する？</h2><p class="sub">1周＝全員が1回ずつ親をやる。「終わるまで」は好きなところで終われる</p>${lapsSeg}</div>${pay}${cust}`;
     dockSet(`<button class="btn" data-act="start">出走！</button>`);
   }else{
     const away=ONLINE_URL.startsWith("http")&&!location.href.startsWith(ONLINE_URL);
@@ -281,7 +288,7 @@ function startGame(){
 }
 function vTopic(){
   const p=S.players[parentOf(S)];
-  app.innerHTML=`<span class="race">第${S.round+1}レース</span><div class="who">親<b>${esc(p.n)}</b></div>
+  app.innerHTML=`<span class="race">${prog(S)}</span><div class="who">親<b>${esc(p.n)}</b></div>
   <div class="q">${esc(S.topic.q)}</div>${optsHTML(S.topic,false)}<button class="btn ghost" data-act="reroll">別のお題にする</button>`;
   dockSet(`<button class="btn" data-act="toParent">${esc(p.n)}さんが順位を決める</button>`);
 }
@@ -293,7 +300,7 @@ function vPass(){
 }
 function vPick(){
   const isP=S.cur===parentOf(S),pn=S.players[parentOf(S)].n,me=S.players[S.cur].n;
-  app.innerHTML=`<span class="race">第${S.round+1}レース</span>
+  app.innerHTML=`<span class="race">${prog(S)}</span>
   <div class="who">${isP?`<span>あなたの1〜3位を決めて</span>`:`<span><b>${esc(pn)}</b>さんの1〜3位を予想</span>`}</div>
   <div class="q">${esc(S.topic.q)}</div><p class="sub">1位から順にタップ。もう一度タップで取り消し</p>${optsHTML(S.topic,true)}
   ${sel.length?`<button class="btn ghost" data-act="clear">選びなおす</button>`:""}`;
@@ -304,10 +311,10 @@ function vAll(){
   <div class="big">全員の予想が<br>そろった！</div><p class="sub">みんなで画面を見てね</p></div>`;
   dockSet(`<button class="btn" data-act="reveal">結果発表</button>`);
 }
-function vReveal(){app.innerHTML=revealHTML(S,-1);dockSet(`<button class="btn" data-act="next">${S.round+1>=total(S)?"最終結果へ":"次のレースへ"}</button>`)}
+function vReveal(){app.innerHTML=revealHTML(S,-1);dockSet(`<button class="btn" data-act="next">${isLast(S)?"最終結果へ":"次の親へ"}</button>${endBtn(S,"endlap")}`)}
 function finalHTML(st,me){
   const top=Math.max(...st.players.map(p=>p.s)),w=st.players.filter(p=>p.s===top).map(p=>esc(p.n)).join("・");
-  return `<div class="turf" aria-hidden="true" style="height:120px"></div><div class="title"><span class="race">全${total(st)}レース 終了</span><h1 style="margin-top:12px">優勝は ${w}</h1></div>${scoreHTML(st.players,me)}`;
+  return `<div class="turf" aria-hidden="true" style="height:120px"></div><div class="title"><span class="race">${lapsDone(st)}周 終了</span><h1 style="margin-top:12px">優勝は ${w}</h1></div>${scoreHTML(st.players,me)}`;
 }
 function vFinal(){app.innerHTML=finalHTML(S,-1);dockSet(`<button class="btn" data-act="again">同じメンバーでもう一回</button><button class="btn ghost" data-act="home">メンバーを変える</button>`)}
 
@@ -373,24 +380,25 @@ function hostMsg(cid,d){
 function hostAct(pi,d){
   const h=H,isHost=pi===0,par=parentOf(h);
   switch(d.t){
-  case"laps":if(isHost&&h.phase==="lobby")h.laps=[1,2,3].includes(d.l)?d.l:1;break;
+  case"laps":if(isHost&&h.phase==="lobby")h.laps=LAPS.includes(d.l)?d.l:1;break;
+  case"endlap":if(isHost&&h.laps===0&&h.phase!=="lobby"&&h.phase!=="final")h.endLap=h.endLap>0?0:Math.floor(h.round/h.players.length)+1;break;
   case"start":if(isHost&&h.phase==="lobby"&&h.players.length>=2){h.round=0;newRace()}break;
   case"reroll":if((pi===par||isHost)&&h.phase==="pick"&&!h.ans&&!Object.keys(h.preds).length)drawTopic(h);break;
   case"pick":if(h.phase==="pick"&&validSel(d.sel)){if(pi===par)h.ans=d.sel.slice();else h.preds[pi]=d.sel.slice();maybeReveal()}break;
   case"force":if(isHost&&h.phase==="pick"&&h.ans){applyScores(h);h.phase="reveal"}break;
   case"skip":if(isHost&&h.phase==="pick")nextRace();break;
   case"next":if(isHost&&h.phase==="reveal")nextRace();break;
-  case"again":if(isHost&&h.phase==="final"){h.round=0;h.players.forEach(p=>p.s=0);newRace()}break;
+  case"again":if(isHost&&h.phase==="final"){h.round=0;h.endLap=0;h.players.forEach(p=>p.s=0);newRace()}break;
   default:return;
   }
   sync();
 }
 function newRace(){H.phase="pick";H.ans=null;H.preds={};drawTopic(H)}
-function nextRace(){H.round++;if(H.round>=total(H))H.phase="final";else newRace()}
+function nextRace(){if(advance(H))H.phase="final";else newRace()}
 function maybeReveal(){const h=H;if(h.ans&&others(h).every(i=>h.preds[i]||!h.players[i].on)){applyScores(h);h.phase="reveal"}}
 function viewFor(i){
   const h=H,par=h.players.length?parentOf(h):0,rv=h.phase==="reveal"||h.phase==="final";
-  return {phase:h.phase,code:N.code,me:i,laps:h.laps,round:h.round,topic:h.topic,
+  return {phase:h.phase,code:N.code,me:i,laps:h.laps,endLap:h.endLap||0,round:h.round,topic:h.topic,
     players:h.players.map((p,k)=>({n:p.n,s:p.s,on:p.on,done:h.phase==="pick"&&(k===par?!!h.ans:!!h.preds[k])})),
     ans:rv?h.ans:null,preds:rv?h.preds:{},mySel:h.phase==="pick"?(i===par?h.ans:(h.preds[i]||null)):null};
 }
@@ -431,8 +439,8 @@ function oLobby(v){
   <div class="seg"><button class="chip" data-act="copy" id="copyB">リンクをコピー</button><a class="chip" href="https://line.me/R/msg/text/?${encodeURIComponent("価値観ダービーやろう！ "+link)}">LINEで送る</a></div>`
   :`<p class="sub">部屋を作った人がスタートするのを待ってね</p>`}</div>
   <div class="panel"><h2 style="margin-top:0">参加メンバー（${v.players.length}/6）</h2>${v.players.map((p,i)=>`<div class="prow">${gate(i)}<b style="flex:1">${esc(p.n)}</b><span class="sub">${i===0?"部屋主":""}${i===v.me?"（あなた）":""}</span></div>`).join("")}</div>
-  ${isHost?`<div class="panel"><h2 style="margin-top:0">何周する？</h2><p class="sub">全員が同じ回数ずつ親をやる</p><div class="seg">${[1,2,3].map(l=>`<button class="chip ${v.laps===l?"on":""}" data-act="olaps" data-l="${l}">${l}周</button>`).join("")}</div></div>`
-  :`<p class="sub" style="margin-top:14px">${v.laps}周（全${v.laps*v.players.length}レース）の予定</p>`}`;
+  ${isHost?`<div class="panel"><h2 style="margin-top:0">何周する？</h2><p class="sub">全員が同じ回数ずつ親をやる</p><div class="seg">${LAPS.map(l=>`<button class="chip ${v.laps===l?"on":""}" data-act="olaps" data-l="${l}">${lapName(l)}</button>`).join("")}</div></div>`
+  :`<p class="sub" style="margin-top:14px">${v.laps>0?`${v.laps}周（1周＝全員が1回ずつ親）`:"終わるまで続ける"}の予定</p>`}`;
   dockSet(isHost?`<button class="btn" data-act="ostart" ${v.players.length<2?"disabled":""}>${v.players.length<2?"友達が入るのを待ってる…":"出走！"}</button>`:"");
 }
 function oPick(v){
@@ -448,15 +456,15 @@ function oPick(v){
     ${sel.length?`<button class="btn ghost" data-act="clear">選びなおす</button>`:""}
     ${isP&&!anyDone?`<button class="btn ghost" data-act="oreroll">別のお題にする</button>`:""}`;
   }
-  const tools=isHost?`${!v.players[par].on&&!v.players[par].done?`<button class="btn ghost" data-act="oskip">親がいないので、このレースをとばす</button>`:""}
+  const tools=isHost?`${!v.players[par].on&&!v.players[par].done?`<button class="btn ghost" data-act="oskip">親がいないので、この人の番をとばす</button>`:""}
   ${v.players[par].done&&v.players.some((p,i)=>i!==par&&p.on&&!p.done)?`<button class="btn ghost" data-act="oforce">待たずに結果発表する</button>`:""}`:"";
-  app.innerHTML=`<span class="race">第${v.round+1}レース</span><div class="who">親<b>${esc(pn)}</b>${isP?"（あなた）":""}</div>
+  app.innerHTML=`<span class="race">${prog(v)}</span><div class="who">親<b>${esc(pn)}</b>${isP?"（あなた）":""}</div>
   <div class="q">${esc(v.topic.q)}</div>${statusHTML(v)}${mid}${tools}`;
   dockSet(locked?"":`<button class="btn" data-act="opick" ${sel.length<3?"disabled":""}>${sel.length<3?`あと${3-sel.length}つ選んでね`:"これで決定"}</button>`);
 }
 function oReveal(v){
   const isHost=N.role==="host";app.innerHTML=revealHTML(v,v.me);
-  dockSet(isHost?`<button class="btn" data-act="onext">${v.round+1>=v.laps*v.players.length?"最終結果へ":"次のレースへ"}</button>`:`<p class="wait">部屋主が次へ進めるのを待ってね</p>`);
+  dockSet(isHost?`<button class="btn" data-act="onext">${isLast(v)?"最終結果へ":"次の親へ"}</button>${endBtn(v,"oendlap")}`:`<p class="wait">部屋主が次へ進めるのを待ってね${v.endLap>0?`（${v.endLap}周目の最後で終わる予定）`:""}</p>`);
 }
 function oFinal(v){
   const isHost=N.role==="host";app.innerHTML=finalHTML(v,v.me);
@@ -464,7 +472,7 @@ function oFinal(v){
 }
 function renderOnline(){
   const v=V;quitB.hidden=false;
-  info.textContent=`部屋 ${v.code}`+(v.phase==="lobby"?"":`／第${Math.min(v.round+1,v.laps*v.players.length)}レース／全${v.laps*v.players.length}レース`);
+  info.textContent=`部屋 ${v.code}`+(v.phase==="lobby"||v.phase==="final"?"":`／${prog(v)}`);
   ({lobby:oLobby,pick:oPick,reveal:oReveal,final:oFinal}[v.phase]||oLobby)(v);
   if(N&&N.away)app.insertAdjacentHTML("afterbegin",`<p class="msg">部屋を作った人の接続が切れてる。もどってくるまで待ってね</p>`);
 }
@@ -477,7 +485,7 @@ function render(){
   if(V){renderOnline()}
   else{
     quitB.hidden=!S||S.phase==="setup"||S.phase==="final";
-    info.textContent=S&&S.phase!=="setup"?`第${S.round+1}レース／全${total(S)}レース`:"親の1〜3位を当てるパーティーゲーム";
+    info.textContent=S&&S.phase!=="setup"&&S.phase!=="final"?prog(S):"親の1〜3位を当てるパーティーゲーム";
     ({setup:vSetup,topic:vTopic,pass:vPass,pick:vPick,all:vAll,reveal:vReveal,final:vFinal}[S.phase]||vSetup)();
     store.set("kd-game",S);
   }
@@ -508,13 +516,15 @@ function act(a,d,el){
     if(S.cur===parentOf(S))S.ans=sel.slice();else S.preds[S.cur]=sel.slice();
     sel=[];if(S.queue.length){S.cur=S.queue.shift();S.phase="pass"}else S.phase="all";break;
   case"reveal":applyScores(S);S.phase="reveal";break;
-  case"next":S.round++;if(S.round>=total(S))S.phase="final";else{S.phase="topic";drawTopic(S)}break;
-  case"again":S.players.forEach(p=>p.s=0);S.round=0;S.phase="topic";drawTopic(S);break;
+  case"next":if(advance(S))S.phase="final";else{S.phase="topic";drawTopic(S)}break;
+  case"endlap":S.endLap=S.endLap>0?0:Math.floor(S.round/S.players.length)+1;break;
+  case"again":S.players.forEach(p=>p.s=0);S.round=0;S.endLap=0;S.phase="topic";drawTopic(S);break;
   case"home":S={phase:"setup"};break;
   /* オンライン */
   case"copy":{const link=location.origin+location.pathname+"?room="+V.code;
     try{navigator.clipboard.writeText(link).then(()=>{el.textContent="コピーした"},()=>{el.textContent="コピーできなかった"})}catch(e){el.textContent="コピーできなかった"}return}
   case"olaps":send({t:"laps",l:+d.l});return;
+  case"oendlap":send({t:"endlap"});return;
   case"ostart":send({t:"start"});return;
   case"oreroll":send({t:"reroll"});return;
   case"opick":if(sel.length<3)return;editing=false;send({t:"pick",sel:sel.slice()});if(N&&N.role!=="host")renderOnline();return;
