@@ -394,6 +394,9 @@ function loadPub(){const d=getDb();if(!d||pubOn)return;pubOn=true;
   d.ref("pub").on("value",s=>{const v=s.val()||{};pubTopics=Object.entries(v).map(([id,t])=>({id,q:String((t&&t.q)||"").slice(0,40),o:((t&&t.o)||[]).map(x=>String(x).slice(0,20)).slice(0,7),by:String((t&&t.by)||"").slice(0,10),lv:0})).filter(t=>t.q&&t.o.length>=4);
     const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA/.test(ae.tagName))return;
     if(!V&&(!S||S.phase==="setup"))render()},()=>{})}
+let pubOpen=false;
+function pubList(){return `<details class="publist" ${pubOpen?"open":""}><summary>みんなのお題を見る（${pubTopics.length}）</summary><ul class="clist">${pubTopics.map(t=>`<li><span>${esc(t.q)}</span></li>`).join("")||`<li><span class="sub">まだない</span></li>`}</ul></details>`}
+document.addEventListener("toggle",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("publist"))pubOpen=t.open},true);
 function sharePub(t){const d=getDb();if(!d)return;try{d.ref("pub").push({q:t.q,o:t.o,by:t.by,t:firebase.database.ServerValue.TIMESTAMP})}catch(e){}}
 function applyScores(st){for(const pi of others(st))if(st.preds[pi])st.players[pi].s+=judge(st.preds[pi],st.ans)[1]}
 function qHTML(t){const n=(LV.find(x=>x[0]===t.lv)||[])[1];const tag=t.by?`<span class="lvtag lv0">${esc(t.by)}さんのお題</span>`:t.lv>1?`<span class="lvtag lv${t.lv}">${n}</span>`:"";return `<div class="q">${esc(t.q)}${tag?" "+tag:""}</div>`}
@@ -494,7 +497,7 @@ function vSetup(){
   const lapsSeg=`<div class="seg">${LAPS.map(l=>`<button class="chip ${setup.laps===l?"on":""}" data-act="laps" data-l="${l}">${lapName(l)}</button>`).join("")}</div>`;
   const hasDb=!!getDb();
   const lvSeg=`<div class="panel"><h2 style="margin-top:0">お題の種類</h2><p class="sub">いくつでも選べる。選んだ種類のお題がまざって出る</p><div class="seg">${LV.filter(([l])=>l>0||hasDb).map(([l,n])=>`<button class="chip ${setup.levels.includes(l)?"on":""}" data-act="lv" data-l="${l}">${n}（${l?TOPICS.filter(t=>t.lv===l).length:pubTopics.length}）</button>`).join("")}</div>
-  ${hasDb?`<details style="margin-top:8px"><summary>みんなのお題を見る（${pubTopics.length}）</summary><p class="sub">部屋で書いたお題や、下の「自分でお題を作る」で保存したお題。いらないものは消せる</p><ul class="clist">${pubTopics.map(t=>`<li><span>${esc(t.q)}<br><span class="sub">${esc(t.by||"だれか")}さん・選択肢${t.o.length}個</span></span><button class="x ${pubArm===t.id?"warnx":""}" data-act="pdel" data-id="${esc(t.id)}" aria-label="消す">${pubArm===t.id?"消す":"×"}</button></li>`).join("")||`<li><span class="sub">まだない</span></li>`}</ul></details>`:""}</div>`;
+  ${hasDb?`<div style="margin-top:8px">${pubList()}</div>`:""}</div>`;
   const pay=`<div class="panel"><h2 style="margin-top:0">点数</h2><table class="pay">${PAY.map((p,i)=>`<tr><td><b>${i>1?"ボーナス　":""}${p[0]}</b><br><span class="sub">${p[1]}</span></td><td>${i>1?"+":""}${p[2]}点</td></tr>`).join("")}</table><p class="sub">全部ぴったりなら 2点×3＋ボーナス3点＝最高9点</p></div>`;
   const cl=custom.map((t,i)=>`<li><span>${esc(t.q)}</span><button class="x" data-act="cdel" data-i="${i}" aria-label="削除">×</button></li>`).join("");
   const cust=`<div class="panel"><details ${custom.length?"open":""}><summary>自分でお題を作る（${custom.length}個）</summary>
@@ -752,6 +755,7 @@ function oLobby(v){
   :`<p class="sub" style="margin-top:14px">${v.laps>0?`${v.laps}周（1周＝全員が1回ずつ親）`:"終わるまで続ける"}の予定</p>`}
   ${isHost?`<div class="panel"><h2 style="margin-top:0">お題の種類</h2><p class="sub">いくつでも選べる</p><div class="seg">${LV.filter(([l])=>l>0||getDb()).map(([l,n])=>`<button class="chip ${v.levels.includes(l)?"on":""}" data-act="olv" data-l="${l}">${n}</button>`).join("")}</div></div>`
   :`<p class="sub">お題の種類：${esc(lvn)}</p>`}
+  ${getDb()?`<div style="margin:8px 0 4px">${pubList()}</div>`:""}
   ${v.rt.length?`<div class="panel"><h2 style="margin-top:0">この部屋で追加されたお題（${v.rt.length}）</h2>
   ${isHost?`<p class="sub" style="margin-top:0">いつ出す？</p><div class="seg" style="margin-bottom:8px">${[["first","最初のほう"],["random","ランダム"],["last","最後のほう"]].map(([k,n])=>`<button class="chip ${v.rtOrder===k?"on":""}" data-act="ort" data-v="${k}">${n}</button>`).join("")}</div>`
   :`<p class="sub" style="margin-top:0">出るタイミング：${{first:"最初のほう",random:"ランダム",last:"最後のほう"}[v.rtOrder]||"最初のほう"}</p>`}
