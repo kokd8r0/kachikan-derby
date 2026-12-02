@@ -302,19 +302,23 @@ function makeCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i
 function peerOpts(){const ph=qs.get("ph");if(ph){const [host,port]=ph.split(":");return {host,port:+port||9000,path:"/",secure:false}}return {}}
 function validSel(s){return Array.isArray(s)&&s.length===3&&s.every(x=>Number.isInteger(x)&&x>=0&&x<7)&&new Set(s).size===3}
 function leave(){if(N){const p=N.peer;N=null;try{p.destroy()}catch(e){}}H=null;V=null;sel=[];editing=false;raceKey=""}
-function failNet(){leave();netMsg="つながらなかった。電波を確認してもう一度ためしてね（Claudeのページの中ではオンラインは使えないよ）";render()}
+const PRIV="Safariのプライベートブラウズや「高度なプライバシー保護」がオンだと止められることがあるので、ふつうのタブで開くか、上に出る「保護を緩和」を押してからためしてね";
+function failNet(stage,type){leave();const t=type?`（${type}）`:"";
+  netMsg=stage==="p2p"?`部屋は見つかったけど、スマホ同士がつながらなかった${t}。${PRIV}`
+  :stage==="join"?`つながったけど返事がこなかった${t}。部屋を作った人の画面がついているか確認して、もう一回「入る」を押してね`
+  :`通信サーバーにつながらなかった${t}。${PRIV}`;render()}
 function needName(){setup.me=(setup.me||"").trim();if(!setup.me){netMsg="先になまえを入れてね";render();return false}
   if(typeof Peer==="undefined"){netMsg="通信の部品が読み込めなかった。電波を確認してページを開きなおしてね";render();return false}return true}
 function hostCreate(){
   if(!needName())return;leave();
   const code=makeCode(),peer=new Peer("kkderby-"+code,peerOpts());
   N={peer,role:"host",code,conns:[]};netMsg="部屋を作ってる…";render();
-  const to=setTimeout(()=>{if(N&&N.peer===peer&&!H)failNet()},12000);
+  const to=setTimeout(()=>{if(N&&N.peer===peer&&!H)failNet("server","timeout")},15000);
   peer.on("open",()=>{if(!N||N.peer!==peer)return;clearTimeout(to);
     H={phase:"lobby",players:[{n:setup.me,s:0,on:true}],laps:setup.laps,round:0,used:[],topic:null,ans:null,preds:{},mix:setup.mix};netMsg="";sync()});
   peer.on("connection",conn=>hostConn(conn));
   peer.on("disconnected",()=>{if(N&&N.peer===peer&&!peer.destroyed){try{peer.reconnect()}catch(e){}}});
-  peer.on("error",e=>{if(!N||N.peer!==peer)return;if(e.type==="unavailable-id"&&!H){clearTimeout(to);hostCreate();return}if(!H){clearTimeout(to);failNet()}});
+  peer.on("error",e=>{if(!N||N.peer!==peer)return;if(e.type==="unavailable-id"&&!H){clearTimeout(to);hostCreate();return}if(!H){clearTimeout(to);failNet("server",e.type)}});
 }
 function hostConn(conn){
   conn.on("data",d=>{
@@ -376,10 +380,11 @@ function guestJoin(){
   leave();
   const peer=new Peer(peerOpts()),name=setup.me;
   N={peer,role:"guest",code,conn:null};netMsg="部屋に入ってる…";render();
-  const to=setTimeout(()=>{if(N&&N.peer===peer&&!V)failNet()},12000);
-  peer.on("open",()=>{if(!N||N.peer!==peer)return;
+  let stage="server";
+  const to=setTimeout(()=>{if(N&&N.peer===peer&&!V)failNet(stage,"timeout")},25000);
+  peer.on("open",()=>{if(!N||N.peer!==peer)return;stage="p2p";netMsg="サーバーにつながった。部屋を探してる…";render();
     const conn=peer.connect("kkderby-"+code,{reliable:true});N.conn=conn;
-    conn.on("open",()=>conn.send({t:"join",name}));
+    conn.on("open",()=>{stage="join";conn.send({t:"join",name})});
     conn.on("data",d=>{if(!N||N.conn!==conn||!d)return;N.last=Date.now();
       if(d.t==="ping"){try{conn.send({t:"pong"})}catch(e){}return}
       if(d.t==="state"){clearTimeout(to);V=d.v;netMsg="";render()}
@@ -387,7 +392,7 @@ function guestJoin(){
     conn.on("close",()=>{if(N&&N.conn===conn){netMsg="部屋との接続が切れた。同じなまえで「入る」を押すと戻れるよ";leave();render()}});
   });
   peer.on("error",e=>{if(!N||N.peer!==peer)return;clearTimeout(to);
-    if(e.type==="peer-unavailable"){netMsg="その部屋は見つからなかった。コードを確認してね";leave();render()}else if(!V)failNet()});
+    if(e.type==="peer-unavailable"){netMsg="その部屋は見つからなかった。コードと、部屋を作った人の画面がついているかを確認してね";leave();render()}else if(!V)failNet(stage,e.type)});
 }
 function send(d){if(!N)return;if(N.role==="host")hostAct(0,d);else if(N.conn&&N.conn.open)N.conn.send(d)}
 
