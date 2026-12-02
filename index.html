@@ -129,7 +129,8 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:#fff;ba
 </div>
 <main id="app"></main>
 <div class="dock" id="dock" hidden><div id="dockIn"></div></div>
-<script src="peerjs.min.js"></script>
+<script src="firebase-app-compat.js"></script>
+<script src="firebase-database-compat.js"></script>
 <script>
 {
 const GATE=[["#ffffff","#1a1a1a"],["#222222","#ffffff"],["#e53935","#ffffff"],["#1e63d6","#ffffff"],["#ffd21f","#1a1a1a"],["#1f9d55","#ffffff"],["#ff8a1f","#1a1a1a"]];
@@ -246,6 +247,7 @@ function vSetup(){
     body=`${away?`<div class="panel note">オンライン対戦はClaudeのページの中では動かないので、こっちで開いてね<br><a href="${ONLINE_URL}">${esc(ONLINE_URL)}</a></div>`:""}
     <div class="panel"><h2 style="margin-top:0">あなたのなまえ</h2><input class="in" id="myname" data-me="1" maxlength="10" placeholder="なまえ" value="${esc(setup.me)}"></div>
     ${netMsg?`<p class="msg" id="netmsg">${esc(netMsg)}</p>`:""}
+    ${(()=>{const h=store.get("kd-host",null);return h&&h.code?`<div class="panel note">さっき作った部屋（${esc(h.code)}）が残っているかも<button class="btn ghost" data-act="resume" data-code="${esc(h.code)}">部屋 ${esc(h.code)} にもどる</button></div>`:""})()}
     <div class="panel"><h2 style="margin-top:0">部屋に入る</h2><p class="sub">友達から送られてきた4文字のコード</p>
     <div class="prow"><input class="in code-in" id="rc" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" value="${esc(setup.code)}"><button class="chip on" data-act="join">入る</button></div></div>
     <div class="panel"><h2 style="margin-top:0">部屋を作る</h2><p class="sub">それぞれ自分のスマホで参加する。作った人のスマホが部屋になるので、遊んでいる間は画面を閉じないでね</p>
@@ -297,57 +299,65 @@ function finalHTML(st,me){
 }
 function vFinal(){app.innerHTML=finalHTML(S,-1);dockSet(`<button class="btn" data-act="again">同じメンバーでもう一回</button><button class="btn ghost" data-act="home">メンバーを変える</button>`)}
 
-/* ---------- オンライン：通信 ---------- */
+/* ---------- オンライン：通信（Firebase Realtime Database で中継） ---------- */
+const DBURL="https://kachikan-derby-default-rtdb.asia-southeast1.firebasedatabase.app";
+let fdb=null;
+function getDb(){if(fdb)return fdb;if(typeof firebase==="undefined")return null;try{const app=firebase.apps.length?firebase.app():firebase.initializeApp({databaseURL:DBURL});fdb=app.database();return fdb}catch(e){return null}}
+const CID=(()=>{let c=null;try{c=sessionStorage.getItem("kd-cid")}catch(e){}if(!c){c=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);try{sessionStorage.setItem("kd-cid",c)}catch(e){}}return c})();
 function makeCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
-function peerOpts(){const ph=qs.get("ph");if(ph){const [host,port]=ph.split(":");return {host,port:+port||9000,path:"/",secure:false}}return {}}
 function validSel(s){return Array.isArray(s)&&s.length===3&&s.every(x=>Number.isInteger(x)&&x>=0&&x<7)&&new Set(s).size===3}
-function leave(){if(N){const p=N.peer;N=null;try{p.destroy()}catch(e){}}H=null;V=null;sel=[];editing=false;raceKey=""}
-const PRIV="Safariのプライベートブラウズや「高度なプライバシー保護」がオンだと止められることがあるので、ふつうのタブで開くか、上に出る「保護を緩和」を押してからためしてね";
+function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))])}
+function leave(){if(N){const n=N;N=null;try{for(const f of n.offs||[])f()}catch(e){}try{n.ref&&n.ref.child("on/"+CID).remove()}catch(e){}try{if(n.role==="host")n.ref.child("hostOn").remove()}catch(e){}}H=null;V=null;sel=[];editing=false;raceKey=""}
 function failNet(stage,type){leave();const t=type?`（${type}）`:"";
-  netMsg=stage==="p2p"?`部屋は見つかったけど、スマホ同士がつながらなかった${t}。${PRIV}`
-  :stage==="join"?`つながったけど返事がこなかった${t}。部屋を作った人の画面がついているか確認して、もう一回「入る」を押してね`
-  :`通信サーバーにつながらなかった${t}。${PRIV}`;render()}
+  netMsg=stage==="join"?`部屋に入れなかった${t}。部屋を作った人の画面がついているか確認して、もう一回「入る」を押してね`
+  :`通信サーバーにつながらなかった${t}。電波を確認して、ページを開きなおしてからためしてね`;render()}
 function needName(){setup.me=(setup.me||"").trim();if(!setup.me){netMsg="先になまえを入れてね";render();return false}
-  if(typeof Peer==="undefined"){netMsg="通信の部品が読み込めなかった。電波を確認してページを開きなおしてね";render();return false}return true}
-function hostCreate(){
+  if(!getDb()){netMsg="通信の部品が読み込めなかった。電波を確認してページを開きなおしてね";render();return false}return true}
+function listen(ref,ev,fn){ref.on(ev,fn);N.offs.push(()=>ref.off(ev,fn))}
+function fixH(h){h.used=h.used||[];h.preds=h.preds||{};h.ans=h.ans||null;h.topic=h.topic||null;return h}
+
+async function hostCreate(resume){
   if(!needName())return;leave();
-  const code=makeCode(),peer=new Peer("kkderby-"+code,peerOpts());
-  N={peer,role:"host",code,conns:[]};netMsg="部屋を作ってる…";render();
-  const to=setTimeout(()=>{if(N&&N.peer===peer&&!H)failNet("server","timeout")},15000);
-  peer.on("open",()=>{if(!N||N.peer!==peer)return;clearTimeout(to);
-    H={phase:"lobby",players:[{n:setup.me,s:0,on:true}],laps:setup.laps,round:0,used:[],topic:null,ans:null,preds:{},mix:setup.mix};netMsg="";sync()});
-  peer.on("connection",conn=>hostConn(conn));
-  peer.on("disconnected",()=>{if(N&&N.peer===peer&&!peer.destroyed){try{peer.reconnect()}catch(e){}}});
-  peer.on("error",e=>{if(!N||N.peer!==peer)return;if(e.type==="unavailable-id"&&!H){clearTimeout(to);hostCreate();return}if(!H){clearTimeout(to);failNet("server",e.type)}});
+  const d=getDb();netMsg=resume?"部屋にもどってる…":"部屋を作ってる…";render();
+  try{
+    let code=resume,old=null;
+    if(resume){const s=await withTimeout(d.ref("rooms/"+code).get(),10000);old=s.val();
+      if(!old||!old.h||old.hostCid!==store.get("kd-hostkey","")){store.set("kd-host",null);netMsg="その部屋はもう残っていなかった";render();return}}
+    else{for(let k=0;k<6;k++){code=makeCode();const s=await withTimeout(d.ref("rooms/"+code+"/t").get(),10000);if(!s.exists())break}}
+    const ref=d.ref("rooms/"+code);
+    let key=store.get("kd-hostkey","");if(!key){key=CID+"h";store.set("kd-hostkey",key)}
+    if(!resume)await withTimeout(ref.set({t:firebase.database.ServerValue.TIMESTAMP,hostCid:key}),10000);
+    N={role:"host",code,ref,offs:[]};
+    H=resume?fixH(old.h):{phase:"lobby",players:[{n:setup.me,s:0,on:true,cid:CID}],laps:setup.laps,round:0,used:[],topic:null,ans:null,preds:{},mix:setup.mix};
+    H.players[0].cid=CID;H.players[0].on=true;
+    store.set("kd-host",{code});
+    const hon=ref.child("hostOn");hon.set(true);hon.onDisconnect().remove();
+    listen(d.ref(".info/connected"),"value",s=>{if(s.val()===true&&N&&N.ref===ref){hon.set(true);hon.onDisconnect().remove()}});
+    listen(ref.child("in"),"child_added",s=>{const m=s.val();s.ref.remove();if(m&&m.c&&m.d&&typeof m.d==="object")hostMsg(String(m.c),m.d)});
+    listen(ref.child("on"),"value",s=>{if(!H)return;const on=s.val()||{};let ch=false;
+      for(let k=H.players.length-1;k>0;k--){const p=H.players[k],now=!!on[p.cid];if(p.on!==now){ch=true;
+        if(!now&&H.phase==="lobby"){H.players.splice(k,1);ref.child("map/"+p.cid).remove()}else p.on=now}}
+      if(ch){if(H.phase==="lobby")remap();if(H.phase==="pick")maybeReveal();sync()}});
+    netMsg="";sync();
+  }catch(e){failNet("server",e&&e.message)}
 }
-function hostConn(conn){
-  conn.on("data",d=>{
-    if(!H||!d||typeof d!=="object")return;
-    if(d.t==="join"){
-      const name=String(d.name||"").trim().slice(0,10)||"ゲスト";
-      let i=H.players.findIndex((p,k)=>k>0&&p.n===name&&(!p.on||H.phase!=="lobby"));
-      if(i<0){
-        const ng=H.players.some(p=>p.n===name)?"その名前はもう使われてるよ。ちがう名前にしてね":H.phase!=="lobby"?"ゲーム中なので今は入れないよ":H.players.length>=6?"満員（6人まで）":"";
-        if(ng){conn.send({t:"err",m:ng});setTimeout(()=>conn.close(),500);return}
-        H.players.push({n:name,s:0,on:true});i=H.players.length-1;
-      }else H.players[i].on=true;
-      const old=N.conns.filter(c=>c.pi===i&&c.conn!==conn);
-      N.conns=N.conns.filter(c=>c.pi!==i);N.conns.push({conn,pi:i,last:Date.now()});conn._pi=i;H.players[i].on=true;
-      for(const c of old){try{c.conn.close()}catch(e){}}
-      sync();return;
-    }
-    const me=N.conns.find(c=>c.conn===conn);if(!me)return;me.last=Date.now();
-    if(d.t!=="pong")hostAct(conn._pi,d);
-  });
-  const gone=()=>{if(!N||!H||!N.conns.some(c=>c.conn===conn))return;N.conns=N.conns.filter(c=>c.conn!==conn);
-    const p=H.players[conn._pi];if(H.phase==="lobby"){H.players.splice(conn._pi,1);N.conns.forEach(c=>{if(c.pi>conn._pi){c.pi--;c.conn._pi=c.pi}})}else{p.on=false;if(H.phase==="pick")maybeReveal()}sync()};
-  conn.on("close",gone);conn.on("error",gone);conn._gone=gone;
+function remap(){const m={};H.players.forEach((p,i)=>{if(i>0)m[p.cid]=i});N.ref.child("map").set(m)}
+function hostMsg(cid,d){
+  if(!H||!N)return;
+  if(d.t==="join"){
+    const name=String(d.name||"").trim().slice(0,10)||"ゲスト";
+    let i=H.players.findIndex((p,k)=>k>0&&p.cid===cid);
+    if(i<0)i=H.players.findIndex((p,k)=>k>0&&p.n===name&&(!p.on||H.phase!=="lobby"));
+    if(i<0){
+      const ng=H.players.some(p=>p.n===name)?"その名前はもう使われてるよ。ちがう名前にしてね":H.phase!=="lobby"?"ゲーム中なので今は入れないよ":H.players.length>=6?"満員（6人まで）":"";
+      if(ng){N.ref.child("err/"+cid).set(ng);return}
+      H.players.push({n:name,s:0,on:true,cid});i=H.players.length-1;
+    }else{const old=H.players[i].cid;if(old&&old!==cid)N.ref.child("map/"+old).remove();H.players[i].cid=cid;H.players[i].on=true}
+    N.ref.child("map/"+cid).set(i);sync();return;
+  }
+  const pi=H.players.findIndex(p=>p.cid===cid);
+  if(pi>0)hostAct(pi,d);
 }
-setInterval(()=>{
-  if(!N)return;const now=Date.now();
-  if(N.role==="host"&&H){for(const c of N.conns.slice()){if(now-c.last>13000){c.conn._gone();try{c.conn.close()}catch(e){}}else{try{if(c.conn.open)c.conn.send({t:"ping"})}catch(e){}}}}
-  else if(N.role==="guest"&&V&&N.last&&now-N.last>13000){netMsg="部屋との接続が切れた。同じなまえで「入る」を押すと戻れるよ";leave();render()}
-},4000);
 function hostAct(pi,d){
   const h=H,isHost=pi===0,par=parentOf(h);
   switch(d.t){
@@ -372,29 +382,30 @@ function viewFor(i){
     players:h.players.map((p,k)=>({n:p.n,s:p.s,on:p.on,done:h.phase==="pick"&&(k===par?!!h.ans:!!h.preds[k])})),
     ans:rv?h.ans:null,preds:rv?h.preds:{},mySel:h.phase==="pick"?(i===par?h.ans:(h.preds[i]||null)):null};
 }
-function sync(){if(!N||!H)return;for(const c of N.conns){try{if(c.conn.open)c.conn.send({t:"state",v:viewFor(c.pi)})}catch(e){}}V=viewFor(0);render()}
-function guestJoin(){
+function normV(v){v.preds=v.preds||{};v.ans=v.ans||null;v.mySel=v.mySel||null;v.topic=v.topic||null;v.players=v.players||[];return v}
+function sync(){if(!N||!H)return;const vs={};H.players.forEach((p,i)=>{if(i>0)vs[i]=viewFor(i)});
+  N.ref.update({v:vs,h:H}).catch(()=>{});V=viewFor(0);render()}
+async function guestJoin(){
   if(!needName())return;
   const el=document.getElementById("rc"),code=((el?el.value:setup.code)||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
   setup.code=code;if(code.length!==4){netMsg="コードは4文字だよ";render();return}
-  leave();
-  const peer=new Peer(peerOpts()),name=setup.me;
-  N={peer,role:"guest",code,conn:null};netMsg="部屋に入ってる…";render();
-  let stage="server";
-  const to=setTimeout(()=>{if(N&&N.peer===peer&&!V)failNet(stage,"timeout")},25000);
-  peer.on("open",()=>{if(!N||N.peer!==peer)return;stage="p2p";netMsg="サーバーにつながった。部屋を探してる…";render();
-    const conn=peer.connect("kkderby-"+code,{reliable:true});N.conn=conn;
-    conn.on("open",()=>{stage="join";conn.send({t:"join",name})});
-    conn.on("data",d=>{if(!N||N.conn!==conn||!d)return;N.last=Date.now();
-      if(d.t==="ping"){try{conn.send({t:"pong"})}catch(e){}return}
-      if(d.t==="state"){clearTimeout(to);V=d.v;netMsg="";render()}
-      else if(d.t==="err"){clearTimeout(to);netMsg=d.m;leave();render()}});
-    conn.on("close",()=>{if(N&&N.conn===conn){netMsg="部屋との接続が切れた。同じなまえで「入る」を押すと戻れるよ";leave();render()}});
-  });
-  peer.on("error",e=>{if(!N||N.peer!==peer)return;clearTimeout(to);
-    if(e.type==="peer-unavailable"){netMsg="その部屋は見つからなかった。コードと、部屋を作った人の画面がついているかを確認してね";leave();render()}else if(!V)failNet(stage,e.type)});
+  leave();const d=getDb(),name=setup.me,ref=d.ref("rooms/"+code);
+  netMsg="部屋を探してる…";render();
+  let has;try{has=(await withTimeout(ref.child("hostOn").get(),10000)).exists()}catch(e){failNet("server",e&&e.message);return}
+  if(!has){netMsg="その部屋は見つからなかった。コードと、部屋を作った人の画面がついているかを確認してね";render();return}
+  N={role:"guest",code,ref,offs:[],me:-1,away:false};netMsg="部屋に入ってる…";render();
+  const myN=N,onRef=ref.child("on/"+CID);
+  listen(d.ref(".info/connected"),"value",s=>{if(s.val()===true&&N===myN){onRef.set(true);onRef.onDisconnect().remove()}});
+  listen(ref.child("err/"+CID),"value",s=>{const m=s.val();if(m&&N===myN){s.ref.remove();netMsg=m;leave();render()}});
+  listen(ref.child("hostOn"),"value",s=>{if(N!==myN)return;N.away=!s.exists();if(V)render()});
+  listen(ref.child("map/"+CID),"value",s=>{if(N!==myN)return;const pi=s.val();
+    if(pi===null||pi===undefined){if(V){netMsg="部屋から外れた。同じなまえで「入る」を押すと戻れるよ";leave();render()}return}
+    if(N.me!==pi){if(N.voff)N.voff();N.me=pi;const vr=ref.child("v/"+pi),fn=vs=>{const v=vs.val();if(!v||N!==myN)return;V=normV(v);netMsg="";render()};vr.on("value",fn);N.voff=()=>vr.off("value",fn);N.offs.push(N.voff)}});
+  await onRef.set(true);onRef.onDisconnect().remove();
+  ref.child("in").push({c:CID,d:{t:"join",name}});
+  setTimeout(()=>{if(N===myN&&!V)failNet("join","timeout")},15000);
 }
-function send(d){if(!N)return;if(N.role==="host")hostAct(0,d);else if(N.conn&&N.conn.open)N.conn.send(d)}
+function send(d){if(!N)return;if(N.role==="host")hostAct(0,d);else N.ref.child("in").push({c:CID,d}).catch(()=>{})}
 
 /* ---------- オンライン：画面 ---------- */
 function statusHTML(v){
@@ -443,6 +454,7 @@ function renderOnline(){
   const v=V;quitB.hidden=false;
   info.textContent=`部屋 ${v.code}`+(v.phase==="lobby"?"":`／第${Math.min(v.round+1,v.laps*v.players.length)}レース／全${v.laps*v.players.length}レース`);
   ({lobby:oLobby,pick:oPick,reveal:oReveal,final:oFinal}[v.phase]||oLobby)(v);
+  if(N&&N.away)app.insertAdjacentHTML("afterbegin",`<p class="msg">部屋を作った人の接続が切れてる。もどってくるまで待ってね</p>`);
 }
 
 /* ---------- 描画と操作 ---------- */
@@ -473,6 +485,7 @@ function act(a,d,el){
   case"cdel":custom.splice(+d.i,1);store.set("kd-custom",custom);break;
   case"create":hostCreate();return;
   case"join":guestJoin();return;
+  case"resume":hostCreate(d.code);return;
   case"start":startGame();break;
   case"reroll":drawTopic(S);break;
   case"toParent":S.cur=parentOf(S);S.queue=others(S);S.preds={};S.ans=null;S.phase="pass";break;
@@ -498,7 +511,7 @@ function act(a,d,el){
   case"oskip":send({t:"skip"});return;
   case"onext":send({t:"next"});return;
   case"oagain":send({t:"again"});return;
-  case"oquit":leave();netMsg="";setup.tab="online";S={phase:"setup"};break;
+  case"oquit":if(N&&N.role==="host"){try{N.ref.remove()}catch(e){}store.set("kd-host",null)}leave();netMsg="";setup.tab="online";S={phase:"setup"};break;
   default:return;
   }
   render();
@@ -508,7 +521,7 @@ app.addEventListener("input",e=>{const t=e.target;if(t.dataset.nm!==undefined){s
   else if(t.id==="rc"){t.value=t.value.toUpperCase();setup.code=t.value}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&!b.disabled&&b.tagName!=="A")act(b.dataset.act,b.dataset,b)});
 quitB.addEventListener("click",()=>{if(!quitArm){quitArm=true;quitB.textContent=V?"本当に抜ける？":"本当にやめる？";quitB.classList.add("warn");return}
-  if(V){leave();netMsg="";setup.tab="online"}S={phase:"setup"};render()});
+  if(V){if(N&&N.role==="host"){try{N.ref.remove()}catch(e){}store.set("kd-host",null)}leave();netMsg="";setup.tab="online"}S={phase:"setup"};render()});
 window.addEventListener("beforeunload",e=>{if(N&&N.role==="host"&&H&&H.players.length>1){e.preventDefault();e.returnValue=""}});
 function setTheme(t){document.documentElement.dataset.theme=t;themeB.textContent=t==="dark"?"ライト":"ダーク";store.set("kd-theme",t)}
 themeB.addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
