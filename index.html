@@ -118,6 +118,15 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:#fff;ba
 .lock .prow{gap:10px}
 .nw{white-space:nowrap}
 .wait{text-align:center;font-weight:700;color:var(--sub);margin:8px 0;padding:14px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
+.tk .pk{display:grid;gap:4px;padding:10px 14px 12px}
+.pk .p{display:grid;grid-template-columns:2.4em 1.3em 34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.pk .pr{font-size:13px;color:var(--sub);font-weight:700;white-space:nowrap}
+.pk .pn{font-weight:700;overflow-wrap:anywhere}
+.pk .pp{font:15px "Dela Gothic One",sans-serif;color:var(--turf);white-space:nowrap}
+.tk .tpt{font:18px "Dela Gothic One",sans-serif;white-space:nowrap}
+.tfoot{display:flex;align-items:center;gap:10px;min-height:8px;padding-top:6px}
+.tfoot:empty{display:none}
+.tfoot .stamp{margin-left:0}
 @media(prefers-reduced-motion:reduce){.runner,.brow{animation:none}}
 </style>
 </head>
@@ -212,10 +221,13 @@ function revealHTML(st,me){
   const a=st.ans,o=st.topic.o,pn=st.players[parentOf(st)].n;
   const board=[0,1,2].map(r=>`<div class="brow" style="--d:${(2-r)*.7}s"><span class="no">${r+1}位</span>${gate(a[r])}<span class="t">${esc(o[a[r]])}</span></div>`).join("");
   const tks=others(st).map(pi=>{const p=st.preds[pi],nm=esc(st.players[pi].n)+(pi===me?"（あなた）":"");
-    if(!p)return `<div class="tk"><header><span>${nm}の予想</span></header><div class="pk"><span class="sub">予想なし</span><span class="stamp miss">0点</span></div></div>`;
+    if(!p)return `<div class="tk"><header><span>${nm}の予想</span><span>0点</span></header><div class="pk"><span class="sub">予想なし</span></div></div>`;
     const [kind,pt]=judge(p,a);
-    const pk=p.map((x,r)=>{const m=a[r]===x?["◎","ok"]:a.includes(x)?["○","so"]:["×","ng"];return `<span class="p"><span class="mk ${m[1]}">${m[0]}</span>${gate(x)}</span>`}).join("");
-    return `<div class="tk"><header><span>${nm}の予想</span><span>${p.map(x=>x+1).join("-")}</span></header><div class="pk">${pk}<span class="stamp ${pt?"":"miss"}">${kind?kind+(pt?" ":""):""}${pt?"+"+pt:""}</span></div></div>`}).join("");
+    const pk=p.map((x,r)=>{const m=a[r]===x?["◎","ok","+2"]:a.includes(x)?["○","so","+1"]:["×","ng",""];
+      return `<div class="p"><span class="pr">${r+1}位</span><span class="mk ${m[1]}">${m[0]}</span>${gate(x)}<span class="pn">${esc(o[x])}</span><span class="pp">${m[2]}</span></div>`}).join("");
+    const bonus=kind==="ぴったり！"?"ボーナス +3":kind==="ぜんぶ入り"?"ボーナス +1":"";
+    return `<div class="tk"><header><span>${nm}の予想</span><span class="tpt">${pt}点</span></header><div class="pk">${pk}
+    <div class="tfoot">${kind&&kind!=="はずれ"?`<span class="stamp">${kind}</span><span class="sub">${bonus}</span>`:pt?"":`<span class="stamp miss">はずれ</span>`}</div></div></div>`}).join("");
   return `<span class="race">第${st.round+1}レース 結果</span><div class="q">${esc(st.topic.q)}</div>
   <div class="board"><h3>${esc(pn)}さんの答え</h3>${board}</div>
   <p class="sub" style="margin-top:12px"><span class="nw">◎ 順位まで当たり 2点</span>　<span class="nw">○ 3位以内には入ってた 1点</span>　<span class="nw">× はずれ</span></p>
