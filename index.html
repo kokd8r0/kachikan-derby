@@ -174,6 +174,9 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:#fff;ba
 .logo{font-size:18px;white-space:nowrap;overflow:hidden;min-width:0}
 .logo small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{min-height:36px;padding:0 10px;font-size:13px;flex:none}
+.linkbtn{display:block;margin:22px auto 0;background:none;border:0;color:var(--sub);font-weight:700;text-decoration:underline;min-height:44px;cursor:pointer}
+.specs{margin-top:12px}
+.code.word{font-size:clamp(34px,11vw,56px);letter-spacing:.02em;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.runner,.brow{animation:none}}
 </style>
 </head>
@@ -283,7 +286,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const app=document.getElementById("app"),dock=document.getElementById("dock"),dockIn=document.getElementById("dockIn"),info=document.getElementById("info"),quitB=document.getElementById("quit"),themeB=document.getElementById("theme");
 let qs;try{qs=new URLSearchParams(location.search)}catch(e){qs=new URLSearchParams("")}
-const joinCode=(qs.get("room")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4);
+const joinCode=(qs.get("room")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
 let custom=store.get("kd-custom",[]);
 let setup=Object.assign({names:["","",""],laps:1,mix:true,tab:"local",me:"",code:"",levels:[1,2]},store.get("kd-setup",{}));
 if(joinCode){setup.tab="online";setup.code=joinCode}
@@ -327,7 +330,7 @@ function sharePub(t){const d=getDb();if(!d)return;try{d.ref("pub").push({q:t.q,o
 function applyScores(st){for(const pi of others(st))if(st.preds[pi])st.players[pi].s+=judge(st.preds[pi],st.ans)[1]}
 function qHTML(t){const n=(LV.find(x=>x[0]===t.lv)||[])[1];const tag=t.by?`<span class="lvtag lv0">${esc(t.by)}さんのお題</span>`:t.lv>1?`<span class="lvtag lv${t.lv}">${n}</span>`:"";return `<div class="q">${esc(t.q)}${tag?" "+tag:""}</div>`}
 function gate(i){const g=GATE[i];return `<span class="gate" style="--g:${g[0]};--gi:${g[1]}">${i+1}</span>`}
-function dockSet(h){dockIn.innerHTML=h;dock.hidden=!h}
+function dockSet(h){dockIn.innerHTML=h;dock.hidden=!h;requestAnimationFrame(()=>{app.style.paddingBottom=((dock.hidden?0:dock.offsetHeight)+40)+"px"})}
 function optsHTML(topic,live){
   return `<div class="opts">${topic.o.map((o,i)=>{const r=sel.indexOf(i);
     return live?`<button class="opt ${r>=0?"on":""}" data-act="tap" data-i="${i}">${gate(i)}<span class="t">${esc(o)}</span>${r>=0?`<span class="rk ${r===0?"r1":""}">${r+1}位</span>`:""}</button>`
@@ -445,10 +448,12 @@ function vSetup(){
     body=`${away?`<div class="panel note">オンライン対戦はClaudeのページの中では動かないので、こっちで開いてね<br><a href="${ONLINE_URL}">${esc(ONLINE_URL)}</a></div>`:""}
     <div class="panel"><h2 style="margin-top:0">あなたのなまえ</h2><input class="in" id="myname" data-me="1" maxlength="10" placeholder="なまえ" value="${esc(setup.me)}"></div>
     ${netMsg?`<p class="msg" id="netmsg">${esc(netMsg)}</p>`:""}
-    ${(()=>{const h=store.get("kd-host",null);return h&&h.code?`<div class="panel note">さっき作った部屋（${esc(h.code)}）が残っているかも<button class="btn ghost" data-act="resume" data-code="${esc(h.code)}">部屋 ${esc(h.code)} にもどる</button></div>`:""})()}
-    <div class="panel"><h2 style="margin-top:0">部屋に入る</h2><p class="sub">友達から送られてきた4文字のコード</p>
-    <div class="prow"><input class="in code-in" id="rc" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" value="${esc(setup.code)}"><button class="chip on" data-act="join">入る</button></div></div>
+    ${(()=>{const h=store.get("kd-host",null);const lb=h&&(h.word||h.code);return h&&h.code?`<div class="panel note">さっき作った部屋（${esc(lb)}）が残っているかも<button class="btn ghost" data-act="resume" data-code="${esc(h.code)}">部屋 ${esc(lb)} にもどる</button></div>`:""})()}
+    <div class="panel"><h2 style="margin-top:0">部屋に入る</h2><p class="sub">4文字のコードか、決めておいた合言葉</p>
+    <div class="prow"><input class="in" id="rc" maxlength="20" autocomplete="off" placeholder="ABCD か 合言葉" value="${esc(setup.code)}"><button class="chip on" data-act="join">入る</button></div></div>
     <div class="panel"><h2 style="margin-top:0">部屋を作る</h2><p class="sub">それぞれ自分のスマホで参加する。作った人のスマホが部屋になるので、遊んでいる間は画面を閉じないでね</p>
+    <h3 class="h3">合言葉（なくてもOK）</h3><input class="in" id="pw" maxlength="20" autocomplete="off" placeholder="例：たこやき" value="${esc(setup.pw||"")}">
+    <p class="sub">決めると、みんなはコードの代わりに合言葉で入れる</p>
     <h3 class="h3">何周する？</h3>${lapsSeg}
     <button class="btn" data-act="create">部屋を作る</button></div>${lvSeg}${pay}${cust}`;
     dockSet("");
@@ -493,7 +498,7 @@ function vAll(){
 function vReveal(){showReveal(revealHTML(S,-1),S,-1);dockSet(`<button class="btn" data-act="next">${isLast(S)?"最終結果へ":"次の親へ"}</button>${endBtn(S,"endlap")}`)}
 function finalHTML(st,me){
   const top=Math.max(...st.players.map(p=>p.s)),w=st.players.filter(p=>p.s===top).map(p=>esc(p.n)).join("・");
-  return `<div class="turf" aria-hidden="true" style="height:120px"></div><div class="title"><span class="race">${lapsDone(st)}周 終了</span><h1 style="margin-top:12px">優勝は ${w}</h1></div>${scoreHTML(st.players,me)}`;
+  return `<div class="turf" aria-hidden="true" style="height:120px"></div><div class="title"><span class="race">${st.cut?"途中で終了":lapsDone(st)+"周 終了"}</span><h1 style="margin-top:12px">${top>0?`優勝は ${w}`:"まだだれも点が入っていない"}</h1></div>${scoreHTML(st.players,me)}`;
 }
 function vFinal(){app.innerHTML=finalHTML(S,-1);dockSet(`<button class="btn" data-act="again">同じメンバーでもう一回</button><button class="btn ghost" data-act="home">メンバーを変える</button>`)}
 
@@ -502,6 +507,9 @@ const DBURL="https://kachikan-derby-default-rtdb.asia-southeast1.firebasedatabas
 let fdb=null;
 function getDb(){if(fdb)return fdb;if(typeof firebase==="undefined")return null;try{const app=firebase.apps.length?firebase.app():firebase.initializeApp({databaseURL:DBURL});fdb=app.database();return fdb}catch(e){return null}}
 const CID=(()=>{let c=null;try{c=sessionStorage.getItem("kd-cid")}catch(e){}if(!c){c=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);try{sessionStorage.setItem("kd-cid",c)}catch(e){}}return c})();
+async function wordKey(w){const n=w.normalize("NFKC").trim().toLowerCase().replace(/\s+/g,"").replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));const b=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("kd:"+n)));
+  const A="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";let o="";for(let i=0;i<8;i++)o+=A[b[i]%32];return o}
+async function codeFrom(input){const t=(input||"").trim();if(/^[A-Za-z0-9]{4}$/.test(t))return t.toUpperCase();if(!t)return "";return wordKey(t)}
 function makeCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
 function validSel(s){return Array.isArray(s)&&s.length===3&&s.every(x=>Number.isInteger(x)&&x>=0&&x<7)&&new Set(s).size===3}
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))])}
@@ -512,7 +520,7 @@ function failNet(stage,type){leave();const t=type?`（${type}）`:"";
 function needName(){setup.me=(setup.me||"").trim();if(!setup.me){netMsg="先になまえを入れてね";render();return false}
   if(!getDb()){netMsg="通信の部品が読み込めなかった。電波を確認してページを開きなおしてね";render();return false}return true}
 function listen(ref,ev,fn){ref.on(ev,fn);N.offs.push(()=>ref.off(ev,fn))}
-function fixH(h){h.ok=h.ok||{};h.roomTopics=h.roomTopics||[];h.usedRoom=h.usedRoom||[];h.used=h.used||[];h.preds=h.preds||{};h.ans=h.ans||null;h.topic=h.topic||null;return h}
+function fixH(h){h.ok=h.ok||{};h.specs=h.specs||[];h.roomTopics=h.roomTopics||[];h.usedRoom=h.usedRoom||[];h.used=h.used||[];h.preds=h.preds||{};h.ans=h.ans||null;h.topic=h.topic||null;return h}
 
 async function hostCreate(resume){
   if(!needName())return;leave();
@@ -521,14 +529,17 @@ async function hostCreate(resume){
     let code=resume,old=null;
     if(resume){const s=await withTimeout(d.ref("rooms/"+code).get(),10000);old=s.val();
       if(!old||!old.h||old.hostCid!==store.get("kd-hostkey","")){store.set("kd-host",null);netMsg="その部屋はもう残っていなかった";render();return}}
+    else if((setup.pw||"").trim()){code=await wordKey(setup.pw);const s=await withTimeout(d.ref("rooms/"+code+"/hostOn").get(),10000);
+      if(s.exists()){netMsg="その合言葉の部屋はいま使われてる。ちがう合言葉にしてね";render();return}}
     else{for(let k=0;k<6;k++){code=makeCode();const s=await withTimeout(d.ref("rooms/"+code+"/t").get(),10000);if(!s.exists())break}}
     const ref=d.ref("rooms/"+code);
     let key=store.get("kd-hostkey","");if(!key){key=CID+"h";store.set("kd-hostkey",key)}
-    if(!resume)await withTimeout(ref.set({t:firebase.database.ServerValue.TIMESTAMP,hostCid:key}),10000);
+    const word=resume?(old.word||""):((setup.pw||"").trim()?setup.pw.trim().slice(0,20):"");
+    if(!resume)await withTimeout(ref.set({t:firebase.database.ServerValue.TIMESTAMP,hostCid:key,word}),10000);
     N={role:"host",code,ref,offs:[]};
     H=resume?fixH(old.h):{phase:"lobby",players:[{n:setup.me,s:0,on:true,cid:CID}],laps:setup.laps,round:0,used:[],topic:null,ans:null,preds:{},mix:setup.mix,levels:setup.levels.slice(),roomTopics:[],usedRoom:[]};
     H.players[0].cid=CID;H.players[0].on=true;
-    store.set("kd-host",{code});
+    store.set("kd-host",{code,word});H.word=word;
     const hon=ref.child("hostOn");hon.set(true);hon.onDisconnect().remove();
     listen(d.ref(".info/connected"),"value",s=>{if(s.val()===true&&N&&N.ref===ref){hon.set(true);hon.onDisconnect().remove()}});
     listen(ref.child("topics"),"child_added",s=>{const t=s.val();if(!t||!H)return;const o=(t.o||[]).map(x=>String(x).slice(0,20)).slice(0,7);
@@ -537,6 +548,7 @@ async function hostCreate(resume){
     listen(ref.child("on"),"value",s=>{if(!H)return;const on=s.val()||{};let ch=false;
       for(let k=H.players.length-1;k>0;k--){const p=H.players[k],now=!!on[p.cid];if(p.on!==now){ch=true;
         if(!now&&H.phase==="lobby"){H.players.splice(k,1);ref.child("map/"+p.cid).remove()}else p.on=now}}
+      H.specs=H.specs||[];for(let k=H.specs.length-1;k>=0;k--){if(!on[H.specs[k].cid]){ref.child("map/"+H.specs[k].cid).remove();H.specs.splice(k,1);ch=true}}
       if(ch){if(H.phase==="lobby")remap();if(H.phase==="pick")maybeReveal();if(H.phase==="reveal")maybeNext();sync()}});
     netMsg="";sync();
   }catch(e){failNet("server",e&&e.message)}
@@ -549,6 +561,11 @@ function hostMsg(cid,d){
     let i=H.players.findIndex((p,k)=>k>0&&p.cid===cid);
     if(i<0)i=H.players.findIndex((p,k)=>k>0&&p.n===name&&(!p.on||H.phase!=="lobby"));
     if(i<0){
+      H.specs=H.specs||[];
+      if(H.phase!=="lobby"&&!H.players.some(p=>p.n===name)){
+        let si=H.specs.findIndex(x=>x.cid===cid||x.n===name);
+        if(si<0){if(H.specs.length>=20){N.ref.child("err/"+cid).set("観戦は20人まで");return}H.specs.push({n:name,cid,on:true})}else{H.specs[si].cid=cid;H.specs[si].on=true;H.specs[si].n=name}
+        N.ref.child("map/"+cid).set("spec");sync();return}
       const ng=H.players.some(p=>p.n===name)?"その名前はもう使われてるよ。ちがう名前にしてね":H.phase!=="lobby"?"ゲーム中なので今は入れないよ":H.players.length>=MAXP?`満員（${MAXP}人まで）`:"";
       if(ng){N.ref.child("err/"+cid).set(ng);return}
       H.players.push({n:name,s:0,on:true,cid});i=H.players.length-1;
@@ -570,28 +587,33 @@ function hostAct(pi,d){
   case"skip":if(isHost&&h.phase==="pick")nextRace();break;
   case"next":if(isHost&&h.phase==="reveal")nextRace();break;
   case"ok":if(h.phase==="reveal"){h.ok=h.ok||{};h.ok[pi]=true;maybeNext()}break;
-  case"again":if(isHost&&h.phase==="final"){h.round=0;h.endLap=0;h.players.forEach(p=>p.s=0);newRace()}break;
+  case"again":if(isHost&&h.phase==="final"){h.round=0;h.cut=false;h.endLap=0;h.players.forEach(p=>p.s=0);promote();newRace()}break;
+  case"abort":if(isHost&&h.phase!=="lobby"){h.phase="lobby";h.round=0;h.endLap=0;h.ans=null;h.preds={};h.ok={};h.topic=null;h.players.forEach(p=>p.s=0);
+    for(let k=h.players.length-1;k>0;k--)if(!h.players[k].on){N.ref.child("map/"+h.players[k].cid).remove();h.players.splice(k,1)}promote();remap()}break;
+  case"finish":if(isHost&&(h.phase==="pick"||h.phase==="reveal")){h.phase="final";h.cut=true;h.ans=null;h.preds={};h.ok={}}break;
   default:return;
   }
   sync();
 }
+function promote(){const h=H;h.specs=h.specs||[];while(h.specs.length&&h.players.length<MAXP){const x=h.specs.shift();
+    if(!x.on){N.ref.child("map/"+x.cid).remove();continue}h.players.push({n:x.n,s:0,on:true,cid:x.cid});N.ref.child("map/"+x.cid).set(h.players.length-1)}}
 function newRace(){H.phase="pick";H.ans=null;H.preds={};H.ok={};drawTopic(H)}
 function maybeNext(){const h=H;if(h.phase==="reveal"&&h.players.every((p,i)=>!p.on||(h.ok&&h.ok[i])))nextRace()}
 function nextRace(){if(advance(H))H.phase="final";else newRace()}
 function maybeReveal(){const h=H;if(h.ans&&others(h).every(i=>h.preds[i]||!h.players[i].on)){applyScores(h);h.phase="reveal"}}
 function viewFor(i){
   const h=H,par=h.players.length?parentOf(h):0,rv=h.phase==="reveal"||h.phase==="final";
-  return {rt:(h.roomTopics||[]).map(t=>({q:t.q,by:t.by})),levels:h.levels||[1,2],phase:h.phase,code:N.code,me:i,laps:h.laps,endLap:h.endLap||0,round:h.round,topic:h.topic,
+  return {cut:!!h.cut,word:h.word||"",specs:(h.specs||[]).filter(x=>x.on).map(x=>x.n),levels:h.levels||[1,2],phase:h.phase,code:N.code,me:i,laps:h.laps,endLap:h.endLap||0,round:h.round,topic:h.topic,
     players:h.players.map((p,k)=>({n:p.n,s:p.s,on:p.on,done:h.phase==="pick"&&(k===par?!!h.ans:!!h.preds[k]),ok:h.phase==="reveal"&&!!(h.ok&&h.ok[k])})),
-    ans:rv?h.ans:null,preds:rv?h.preds:{},mySel:h.phase==="pick"?(i===par?h.ans:(h.preds[i]||null)):null};
+    ans:rv?h.ans:null,preds:rv?h.preds:{},rt:(h.roomTopics||[]).map(t=>({q:t.q,by:t.by})),mySel:i<0?null:h.phase==="pick"?(i===par?h.ans:(h.preds[i]||null)):null};
 }
-function normV(v){v.rt=v.rt||[];v.levels=v.levels||[1,2];v.preds=v.preds||{};v.ans=v.ans||null;v.mySel=v.mySel||null;v.topic=v.topic||null;v.players=v.players||[];return v}
-function sync(){if(!N||!H)return;const vs={};H.players.forEach((p,i)=>{if(i>0)vs[i]=viewFor(i)});
+function normV(v){v.specs=v.specs||[];v.rt=v.rt||[];v.levels=v.levels||[1,2];v.preds=v.preds||{};v.ans=v.ans||null;v.mySel=v.mySel||null;v.topic=v.topic||null;v.players=v.players||[];return v}
+function sync(){if(!N||!H)return;const vs={};H.players.forEach((p,i)=>{if(i>0)vs[i]=viewFor(i)});if((H.specs||[]).length)vs.spec=viewFor(-1);
   N.ref.update({v:vs,h:H}).catch(()=>{});V=viewFor(0);render()}
 async function guestJoin(){
   if(!needName())return;
-  const el=document.getElementById("rc"),code=((el?el.value:setup.code)||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
-  setup.code=code;if(code.length!==4){netMsg="コードは4文字だよ";render();return}
+  const el=document.getElementById("rc"),raw=((el?el.value:setup.code)||"").trim();setup.code=raw;
+  const code=joinCode&&raw.toUpperCase()===joinCode?joinCode:await codeFrom(raw);if(!code){netMsg="コードか合言葉を入れてね";render();return}
   leave();const d=getDb(),name=setup.me,ref=d.ref("rooms/"+code);
   netMsg="部屋を探してる…";render();
   let has;try{has=(await withTimeout(ref.child("hostOn").get(),10000)).exists()}catch(e){failNet("server",e&&e.message);return}
@@ -603,7 +625,7 @@ async function guestJoin(){
   listen(ref.child("hostOn"),"value",s=>{if(N!==myN)return;N.away=!s.exists();if(V)render()});
   listen(ref.child("map/"+CID),"value",s=>{if(N!==myN)return;const pi=s.val();
     if(pi===null||pi===undefined){if(V){netMsg="部屋から外れた。同じなまえで「入る」を押すと戻れるよ";leave();render()}return}
-    if(N.me!==pi){if(N.voff)N.voff();N.me=pi;const vr=ref.child("v/"+pi),fn=vs=>{const v=vs.val();if(!v||N!==myN)return;V=normV(v);netMsg="";render()};vr.on("value",fn);N.voff=()=>vr.off("value",fn);N.offs.push(N.voff)}});
+    if(N.me!==pi){if(N.voff)N.voff();N.me=pi;if(pi==="spec")netMsg="";const vr=ref.child("v/"+pi),fn=vs=>{const v=vs.val();if(!v||N!==myN)return;V=normV(v);netMsg="";render()};vr.on("value",fn);N.voff=()=>vr.off("value",fn);N.offs.push(N.voff)}});
   await onRef.set(true);onRef.onDisconnect().remove();
   ref.child("in").push({c:CID,d:{t:"join",name}});
   setTimeout(()=>{if(N===myN&&!V)failNet("join","timeout")},15000);
@@ -641,7 +663,7 @@ let dr={q:"",o:["","","","","","",""],save:true},addMsg="";
 function oLobby(v){
   const isHost=N.role==="host",link=location.origin+location.pathname+"?room="+v.code,key="lobby"+v.code+(isHost?"h":"g");
   if(app.dataset.view!==key){
-    app.innerHTML=`<div class="title"><span class="race">部屋コード</span><div class="code">${esc(v.code)}</div>
+    app.innerHTML=`<div class="title">${v.word?`<span class="race">合言葉</span><div class="code word">${esc(v.word)}</div>`:`<span class="race">部屋コード</span><div class="code">${esc(v.code)}</div>`}
     ${isHost?`<p class="sub">このリンクを送ると、友達がそのまま入れる</p><div class="link">${esc(link)}</div>
     <div class="seg"><button class="chip" data-act="copy" id="copyB">リンクをコピー</button><a class="chip" href="https://line.me/R/msg/text/?${encodeURIComponent("価値観ダービーやろう！ "+link)}">LINEで送る</a></div>`
     :`<p class="sub">部屋を作った人がスタートするのを待ってね</p>`}</div>
@@ -666,7 +688,8 @@ function oPick(v){
   const k=v.round+"|"+v.topic.q;if(raceKey!==k){raceKey=k;sel=[];editing=false}
   const locked=v.mySel&&!editing,anyDone=v.players.some(p=>p.done);
   let mid;
-  if(locked){
+  if(me<0){mid=`<div class="panel note">観戦中。${esc(pn)}さんの1〜3位を心の中で予想してみてね（次のゲームから参加できる）</div>${optsHTML(v.topic,false)}`}
+  else if(locked){
     mid=`<div class="panel lock"><p class="sub" style="margin-top:0">あなたの${isP?"順位":"予想"}（決定ずみ）</p>${v.mySel.map((x,r)=>`<div class="prow"><span class="rk ${r===0?"r1":""}">${r+1}位</span>${gate(x)}<b>${esc(v.topic.o[x])}</b></div>`).join("")}
     <button class="btn ghost" data-act="edit">選びなおす</button></div><p class="sub" style="text-align:center">みんなが決めるのを待ってね</p>`;
   }else{
@@ -678,23 +701,31 @@ function oPick(v){
   ${v.players[par].done&&v.players.some((p,i)=>i!==par&&p.on&&!p.done)?`<button class="btn ghost" data-act="oforce">待たずに結果発表する</button>`:""}`:"";
   app.innerHTML=`<span class="race">${prog(v)}</span><div class="who">親<b>${esc(pn)}</b>${isP?"（あなた）":""}</div>
   ${qHTML(v.topic)}${statusHTML(v)}${mid}${tools}`;
-  dockSet(locked?"":`<button class="btn" data-act="opick" ${sel.length<3?"disabled":""}>${sel.length<3?`あと${3-sel.length}つ選んでね`:"これで決定"}</button>`);
+  app.insertAdjacentHTML("beforeend",specLine(v)+hostMenu(v));
+  dockSet(locked||me<0?"":`<button class="btn" data-act="opick" ${sel.length<3?"disabled":""}>${sel.length<3?`あと${3-sel.length}つ選んでね`:"これで決定"}</button>`);
 }
+let abortOpen=false;
+function specLine(v){return v.specs.length?`<p class="sub specs">観戦：${v.specs.map(esc).join("、")}</p>`:""}
+function hostMenu(v){if(!N||N.role!=="host")return"";
+  return abortOpen?`<div class="panel"><h2 style="margin-top:0">ゲームを中断する？</h2><p class="sub">ロビーにもどると点数はリセット。観戦中の人もメンバーに入れる</p>
+  <button class="btn ghost" data-act="oabort">ロビーにもどる（やりなおし）</button><button class="btn ghost" data-act="ofinish">ここで終わって結果を見る</button><button class="btn ghost" data-act="ocancel">やめない</button></div>`
+  :`<button class="linkbtn" data-act="omenu">ゲームを中断する…</button>`}
 function oReveal(v){
   const isHost=N.role==="host",me=v.me,act=v.players.filter(p=>p.on),k=act.filter(p=>p.ok).length,mine=v.players[me]&&v.players[me].ok;
   showReveal(revealHTML(v,v.me)+`<h2>次へ進む準備</h2><div class="stat">${v.players.map((p,i)=>`<span class="sc ${p.ok?"ok":""} ${p.on?"":"off"}">${gate(i)}<span>${esc(p.n)}${i===me?"（あなた）":""}</span><b>${!p.on?"不在":p.ok?"OK":"見てる"}</b></span>`).join("")}</div>`,v,v.me);
-  const nx=isLast(v)?"最終結果":"次の親";
+  const nx=isLast(v)?"最終結果":"次の親";app.insertAdjacentHTML("beforeend",specLine(v)+hostMenu(v));
+  if(me<0){dockSet(`<p class="wait">観戦中（${k}/${act.length}人がOK）</p>`);return}
   dockSet((mine?`<p class="wait">OK！みんなを待ってる（${k}/${act.length}）${v.endLap>0?`<br>${v.endLap}周目の最後で終わる予定`:""}</p>`:`<button class="btn" data-act="ook">OK・${nx}へ（${k}/${act.length}）</button>`)
     +(isHost?`<button class="btn ghost" data-act="onext">待たずに${nx}へ</button>${endBtn(v,"oendlap")}`:""));
 }
 function oFinal(v){
-  const isHost=N.role==="host";app.innerHTML=finalHTML(v,v.me);
+  const isHost=N.role==="host";app.innerHTML=finalHTML(v,v.me)+specLine(v)+(v.specs.length?`<p class="sub">観戦の人は「同じメンバーでもう一回」で次のゲームから参加できる</p>`:"");
   dockSet(isHost?`<button class="btn" data-act="oagain">同じメンバーでもう一回</button><button class="btn ghost" data-act="oquit">部屋を閉じる</button>`:`<button class="btn ghost" data-act="oquit">部屋から出る</button>`);
 }
 function renderOnline(){
   const v=V;quitB.hidden=false;if(N&&!N.chatOn)chatStart();
   const pk=v.phase+v.round;if(N&&N.lastPk!==pk){if(N.lastPk)chatOpen=false;N.lastPk=pk}
-  info.textContent=`部屋 ${v.code}`+(v.phase==="lobby"||v.phase==="final"?"":`／${prog(v)}`);
+  info.textContent=(v.word?`合言葉 ${v.word}`:`部屋 ${v.code}`)+(v.phase==="lobby"||v.phase==="final"?"":`／${prog(v)}`);
   ({lobby:oLobby,pick:oPick,reveal:oReveal,final:oFinal}[v.phase]||oLobby)(v);
   if(N&&N.away)app.insertAdjacentHTML("afterbegin",`<p class="msg">部屋を作った人の接続が切れてる。もどってくるまで待ってね</p>`);
   renderChat();
@@ -755,6 +786,10 @@ function act(a,d,el){
   case"olaps":send({t:"laps",l:+d.l});return;
   case"oendlap":send({t:"endlap"});return;
   case"ook":send({t:"ok"});return;
+  case"omenu":abortOpen=true;renderOnline();return;
+  case"ocancel":abortOpen=false;renderOnline();return;
+  case"oabort":abortOpen=false;send({t:"abort"});return;
+  case"ofinish":abortOpen=false;send({t:"finish"});return;
   case"taddroom":{const q=dr.q.trim(),o=dr.o.map(x=>x.trim()).filter(Boolean),m=document.getElementById("tmsg");
     if(!q||o.length<4){m.textContent="お題と、選択肢を4つ以上書いてね";return}
     const t={q:q.slice(0,40),o:o.slice(0,7).map(x=>x.slice(0,20)),by:(setup.me||"だれか").slice(0,10)};
@@ -775,7 +810,8 @@ function act(a,d,el){
 }
 app.addEventListener("input",e=>{const t=e.target;if(t.dataset.nm!==undefined){setup.names[+t.dataset.nm]=t.value;store.set("kd-setup",setup)}
   else if(t.dataset.me){setup.me=t.value;store.set("kd-setup",setup)}
-  else if(t.id==="rc"){t.value=t.value.toUpperCase();setup.code=t.value}
+  else if(t.id==="rc"){setup.code=t.value}
+  else if(t.id==="pw"){setup.pw=t.value}
   else if(t.dataset.dr){const k=t.dataset.dr;if(k==="q")dr.q=t.value;else dr.o[+k.slice(1)]=t.value}});
 app.addEventListener("change",e=>{if(e.target.id==="tsave")dr.save=e.target.checked});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&!b.disabled&&b.tagName!=="A")act(b.dataset.act,b.dataset,b)});
