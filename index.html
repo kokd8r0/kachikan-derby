@@ -129,6 +129,10 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:#fff;ba
 .tfoot .stamp{margin-left:0}
 .lvtag{display:inline-block;vertical-align:middle;font:13px/1 "Zen Kaku Gothic New",sans-serif;font-weight:900;padding:5px 9px;border-radius:999px;margin-left:4px;color:#fff;background:#7b5cd6;letter-spacing:0}
 .lvtag.lv3{background:#c2185b}
+.lvtag.lv0{background:#e8710a}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--turf)}
+.x.warnx{width:auto;padding:0 12px;background:var(--red);border-color:var(--red);color:#fff;font-weight:900;font-size:14px}
 @media(prefers-reduced-motion:reduce){.runner,.brow{animation:none}}
 </style>
 </head>
@@ -230,7 +234,7 @@ const TOPICS=[
 ["自分のことを好きだと思える瞬間は？",["人の役に立てたとき","何かをやりとげたとき","ほめられたとき","好きなことをしてるとき","おしゃれできた日","誰かを笑わせたとき","あまりない"]],
 ["今の人間関係でいちばん大切なのは？",["家族","親友","恋人","サークル・部活の仲間","バイト先の人","ネットの友達","まだ探してる"]]
 ].map(([q,o])=>({q,o,lv:3})));
-const LV=[[1,"ゆるい"],[2,"ちょい深"],[3,"ディープ"]];
+const LV=[[1,"ゆるい"],[2,"ちょい深"],[3,"ディープ"],[0,"みんなのお題"]];
 const PAY=[["◎","順位まで当たり（1つにつき）",2],["○","3位以内には入ってた（1つにつき）",1],["ぴったり！","3つとも順位まで全部当たり",3],["ぜんぶ入り","3つとも3位以内に入ってた（順番はちがう）",1]];
 const ONLINE_URL="https://kokd8r0.github.io/kachikan-derby/";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -262,14 +266,24 @@ function endBtn(st,act){if(st.laps>0)return"";const lap=Math.floor(st.round/st.p
   return st.endLap>0?`<button class="btn ghost" data-act="${act}">${st.endLap}周目の最後で終わる予定（取り消す）</button>`:`<button class="btn ghost" data-act="${act}">この周（${lap}周目）で終わりにする</button>`}
 function others(st){const n=st.players.length,p=parentOf(st),r=[];for(let k=1;k<n;k++)r.push((p+k)%n);return r}
 function drawTopic(st){
+  st.used=st.used||[];st.usedRoom=st.usedRoom||[];
+  const rt=(st.roomTopics||[]).filter(t=>!st.usedRoom.includes(t.id));
+  if(rt.length){const t=rt[Math.floor(Math.random()*rt.length)];st.usedRoom.push(t.id);st.topic={q:t.q,o:t.o,by:t.by,room:true};return}
   const lv=st.levels&&st.levels.length?st.levels:[1,2];
-  const base=TOPICS.filter(t=>lv.includes(t.lv)),all=st.mix?base.concat(custom):base;
-  let left=all.map((t,i)=>i).filter(i=>!st.used.includes(i));
-  if(!left.length){st.used=[];left=all.map((t,i)=>i)}
-  const i=left[Math.floor(Math.random()*left.length)];st.used.push(i);st.topic=all[i];
+  let base=TOPICS.filter(t=>lv.includes(t.lv)).concat(lv.includes(0)?pubTopics:[]);if(!base.length)base=TOPICS.filter(t=>t.lv===1);
+  const all=st.mix?base.concat(custom):base;
+  let left=all.filter(t=>!st.used.includes(t.q));
+  if(!left.length){st.used=[];left=all}
+  const t=left[Math.floor(Math.random()*left.length)];st.used.push(t.q);st.topic={q:t.q,o:t.o,lv:t.lv,by:t.by||""};
 }
+let pubTopics=[],pubArm="",pubOn=false;
+function loadPub(){const d=getDb();if(!d||pubOn)return;pubOn=true;
+  d.ref("pub").on("value",s=>{const v=s.val()||{};pubTopics=Object.entries(v).map(([id,t])=>({id,q:String((t&&t.q)||"").slice(0,40),o:((t&&t.o)||[]).map(x=>String(x).slice(0,20)).slice(0,7),by:String((t&&t.by)||"").slice(0,10),lv:0})).filter(t=>t.q&&t.o.length>=4);
+    const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA/.test(ae.tagName))return;
+    if(!V&&(!S||S.phase==="setup"))render()},()=>{})}
+function sharePub(t){const d=getDb();if(!d)return;try{d.ref("pub").push({q:t.q,o:t.o,by:t.by,t:firebase.database.ServerValue.TIMESTAMP})}catch(e){}}
 function applyScores(st){for(const pi of others(st))if(st.preds[pi])st.players[pi].s+=judge(st.preds[pi],st.ans)[1]}
-function qHTML(t){const n=(LV.find(x=>x[0]===t.lv)||[])[1];return `<div class="q">${esc(t.q)}${t.lv>1?` <span class="lvtag lv${t.lv}">${n}</span>`:""}</div>`}
+function qHTML(t){const n=(LV.find(x=>x[0]===t.lv)||[])[1];const tag=t.by?`<span class="lvtag lv0">${esc(t.by)}さんのお題</span>`:t.lv>1?`<span class="lvtag lv${t.lv}">${n}</span>`:"";return `<div class="q">${esc(t.q)}${tag?" "+tag:""}</div>`}
 function gate(i){const g=GATE[i];return `<span class="gate" style="--g:${g[0]};--gi:${g[1]}">${i+1}</span>`}
 function dockSet(h){dockIn.innerHTML=h;dock.hidden=!h}
 function optsHTML(topic,live){
@@ -304,13 +318,16 @@ function vSetup(){
   const runners=GATE.map((g,i)=>`<span class="runner" style="--g:${g[0]};--gi:${g[1]};left:${6+i*13}%;top:${48+((i*37)%5)*24}px;--d:${(i*.13).toFixed(2)}s;margin-left:${[14,-6,30,4,-10,22,0][i]}px">${i+1}</span>`).join("");
   const on=setup.tab==="online";
   const lapsSeg=`<div class="seg">${LAPS.map(l=>`<button class="chip ${setup.laps===l?"on":""}" data-act="laps" data-l="${l}">${lapName(l)}</button>`).join("")}</div>`;
-  const lvSeg=`<div class="panel"><h2 style="margin-top:0">お題の深さ</h2><p class="sub">いくつでも選べる。選んだ深さのお題がまざって出る</p><div class="seg">${LV.map(([l,n])=>`<button class="chip ${setup.levels.includes(l)?"on":""}" data-act="lv" data-l="${l}">${n}（${TOPICS.filter(t=>t.lv===l).length}）</button>`).join("")}</div></div>`;
+  const hasDb=!!getDb();
+  const lvSeg=`<div class="panel"><h2 style="margin-top:0">お題の種類</h2><p class="sub">いくつでも選べる。選んだ種類のお題がまざって出る</p><div class="seg">${LV.filter(([l])=>l>0||hasDb).map(([l,n])=>`<button class="chip ${setup.levels.includes(l)?"on":""}" data-act="lv" data-l="${l}">${n}（${l?TOPICS.filter(t=>t.lv===l).length:pubTopics.length}）</button>`).join("")}</div>
+  ${hasDb?`<details style="margin-top:8px"><summary>みんなのお題を見る（${pubTopics.length}）</summary><p class="sub">部屋で書いたお題や、下の「自分でお題を作る」で保存したお題。いらないものは消せる</p><ul class="clist">${pubTopics.map(t=>`<li><span>${esc(t.q)}<br><span class="sub">${esc(t.by||"だれか")}さん・選択肢${t.o.length}個</span></span><button class="x ${pubArm===t.id?"warnx":""}" data-act="pdel" data-id="${esc(t.id)}" aria-label="消す">${pubArm===t.id?"消す":"×"}</button></li>`).join("")||`<li><span class="sub">まだない</span></li>`}</ul></details>`:""}</div>`;
   const pay=`<div class="panel"><h2 style="margin-top:0">点数</h2><table class="pay">${PAY.map((p,i)=>`<tr><td><b>${i>1?"ボーナス　":""}${p[0]}</b><br><span class="sub">${p[1]}</span></td><td>${i>1?"+":""}${p[2]}点</td></tr>`).join("")}</table><p class="sub">全部ぴったりなら 2点×3＋ボーナス3点＝最高9点</p></div>`;
   const cl=custom.map((t,i)=>`<li><span>${esc(t.q)}</span><button class="x" data-act="cdel" data-i="${i}" aria-label="削除">×</button></li>`).join("");
   const cust=`<div class="panel"><details ${custom.length?"open":""}><summary>自分でお題を作る（${custom.length}個）</summary>
   <div class="cust"><input class="in" id="cq" maxlength="40" placeholder="お題（例：いちばん好きな教科は？）">
-  ${Array.from({length:7},(_,i)=>`<div class="prow">${gate(i)}<input class="in" id="co${i}" maxlength="20" placeholder="選択肢${i+1}"></div>`).join("")}
-  <p class="sub" id="cmsg">7つ全部うめると追加できる</p><button class="btn ghost" data-act="cadd">このお題を追加</button></div>
+  ${Array.from({length:7},(_,i)=>`<div class="prow">${gate(i)}<input class="in" id="co${i}" maxlength="20" placeholder="選択肢${i+1}${i>=4?"（なくてもOK）":""}"></div>`).join("")}
+  ${getDb()?`<label class="chk"><input type="checkbox" id="cshare" checked> 「みんなのお題」にも保存する</label>`:""}
+  <p class="sub" id="cmsg">選択肢は4〜7個</p><button class="btn ghost" data-act="cadd">このお題を追加</button></div>
   <ul class="clist">${cl}</ul>
   <div class="seg" style="margin-top:10px"><button class="chip ${setup.mix?"on":""}" data-act="mix">自作のお題も混ぜる</button></div></details></div>`;
   let body;
@@ -392,7 +409,7 @@ function failNet(stage,type){leave();const t=type?`（${type}）`:"";
 function needName(){setup.me=(setup.me||"").trim();if(!setup.me){netMsg="先になまえを入れてね";render();return false}
   if(!getDb()){netMsg="通信の部品が読み込めなかった。電波を確認してページを開きなおしてね";render();return false}return true}
 function listen(ref,ev,fn){ref.on(ev,fn);N.offs.push(()=>ref.off(ev,fn))}
-function fixH(h){h.used=h.used||[];h.preds=h.preds||{};h.ans=h.ans||null;h.topic=h.topic||null;return h}
+function fixH(h){h.roomTopics=h.roomTopics||[];h.usedRoom=h.usedRoom||[];h.used=h.used||[];h.preds=h.preds||{};h.ans=h.ans||null;h.topic=h.topic||null;return h}
 
 async function hostCreate(resume){
   if(!needName())return;leave();
@@ -406,11 +423,13 @@ async function hostCreate(resume){
     let key=store.get("kd-hostkey","");if(!key){key=CID+"h";store.set("kd-hostkey",key)}
     if(!resume)await withTimeout(ref.set({t:firebase.database.ServerValue.TIMESTAMP,hostCid:key}),10000);
     N={role:"host",code,ref,offs:[]};
-    H=resume?fixH(old.h):{phase:"lobby",players:[{n:setup.me,s:0,on:true,cid:CID}],laps:setup.laps,round:0,used:[],topic:null,ans:null,preds:{},mix:setup.mix,levels:setup.levels.slice()};
+    H=resume?fixH(old.h):{phase:"lobby",players:[{n:setup.me,s:0,on:true,cid:CID}],laps:setup.laps,round:0,used:[],topic:null,ans:null,preds:{},mix:setup.mix,levels:setup.levels.slice(),roomTopics:[],usedRoom:[]};
     H.players[0].cid=CID;H.players[0].on=true;
     store.set("kd-host",{code});
     const hon=ref.child("hostOn");hon.set(true);hon.onDisconnect().remove();
     listen(d.ref(".info/connected"),"value",s=>{if(s.val()===true&&N&&N.ref===ref){hon.set(true);hon.onDisconnect().remove()}});
+    listen(ref.child("topics"),"child_added",s=>{const t=s.val();if(!t||!H)return;const o=(t.o||[]).map(x=>String(x).slice(0,20)).slice(0,7);
+      if(!t.q||o.length<4||H.roomTopics.some(x=>x.id===s.key))return;H.roomTopics.push({id:s.key,q:String(t.q).slice(0,40),o,by:String(t.by||"").slice(0,10)});sync()});
     listen(ref.child("in"),"child_added",s=>{const m=s.val();s.ref.remove();if(m&&m.c&&m.d&&typeof m.d==="object")hostMsg(String(m.c),m.d)});
     listen(ref.child("on"),"value",s=>{if(!H)return;const on=s.val()||{};let ch=false;
       for(let k=H.players.length-1;k>0;k--){const p=H.players[k],now=!!on[p.cid];if(p.on!==now){ch=true;
@@ -443,7 +462,7 @@ function hostAct(pi,d){
   case"endlap":if(isHost&&h.laps===0&&h.phase!=="lobby"&&h.phase!=="final")h.endLap=h.endLap>0?0:Math.floor(h.round/h.players.length)+1;break;
   case"start":if(isHost&&h.phase==="lobby"&&h.players.length>=2){h.round=0;newRace()}break;
   case"reroll":if((pi===par||isHost)&&h.phase==="pick"&&!h.ans&&!Object.keys(h.preds).length)drawTopic(h);break;
-  case"pick":if(h.phase==="pick"&&validSel(d.sel)){if(pi===par)h.ans=d.sel.slice();else h.preds[pi]=d.sel.slice();maybeReveal()}break;
+  case"pick":if(h.phase==="pick"&&validSel(d.sel)&&d.sel.every(x=>x<h.topic.o.length)){if(pi===par)h.ans=d.sel.slice();else h.preds[pi]=d.sel.slice();maybeReveal()}break;
   case"force":if(isHost&&h.phase==="pick"&&h.ans){applyScores(h);h.phase="reveal"}break;
   case"skip":if(isHost&&h.phase==="pick")nextRace();break;
   case"next":if(isHost&&h.phase==="reveal")nextRace();break;
@@ -457,11 +476,11 @@ function nextRace(){if(advance(H))H.phase="final";else newRace()}
 function maybeReveal(){const h=H;if(h.ans&&others(h).every(i=>h.preds[i]||!h.players[i].on)){applyScores(h);h.phase="reveal"}}
 function viewFor(i){
   const h=H,par=h.players.length?parentOf(h):0,rv=h.phase==="reveal"||h.phase==="final";
-  return {phase:h.phase,code:N.code,me:i,laps:h.laps,endLap:h.endLap||0,round:h.round,topic:h.topic,
+  return {rt:(h.roomTopics||[]).map(t=>({q:t.q,by:t.by})),levels:h.levels||[1,2],phase:h.phase,code:N.code,me:i,laps:h.laps,endLap:h.endLap||0,round:h.round,topic:h.topic,
     players:h.players.map((p,k)=>({n:p.n,s:p.s,on:p.on,done:h.phase==="pick"&&(k===par?!!h.ans:!!h.preds[k])})),
     ans:rv?h.ans:null,preds:rv?h.preds:{},mySel:h.phase==="pick"?(i===par?h.ans:(h.preds[i]||null)):null};
 }
-function normV(v){v.preds=v.preds||{};v.ans=v.ans||null;v.mySel=v.mySel||null;v.topic=v.topic||null;v.players=v.players||[];return v}
+function normV(v){v.rt=v.rt||[];v.levels=v.levels||[1,2];v.preds=v.preds||{};v.ans=v.ans||null;v.mySel=v.mySel||null;v.topic=v.topic||null;v.players=v.players||[];return v}
 function sync(){if(!N||!H)return;const vs={};H.players.forEach((p,i)=>{if(i>0)vs[i]=viewFor(i)});
   N.ref.update({v:vs,h:H}).catch(()=>{});V=viewFor(0);render()}
 async function guestJoin(){
@@ -491,15 +510,28 @@ function statusHTML(v){
   const par=parentOf(v);
   return `<div class="stat">${v.players.map((p,i)=>`<span class="sc ${p.done?"ok":""} ${p.on?"":"off"}">${gate(i)}<span>${esc(p.n)}${i===par?"（親）":""}${i===v.me?"（あなた）":""}</span><b>${!p.on?"不在":p.done?"決定":"考え中"}</b></span>`).join("")}</div>`;
 }
+let dr={q:"",o:["","","","","","",""],save:true},addMsg="";
 function oLobby(v){
-  const isHost=N.role==="host",link=location.origin+location.pathname+"?room="+v.code;
-  app.innerHTML=`<div class="title"><span class="race">部屋コード</span><div class="code">${esc(v.code)}</div>
-  ${isHost?`<p class="sub">このリンクを送ると、友達がそのまま入れる</p><div class="link">${esc(link)}</div>
-  <div class="seg"><button class="chip" data-act="copy" id="copyB">リンクをコピー</button><a class="chip" href="https://line.me/R/msg/text/?${encodeURIComponent("価値観ダービーやろう！ "+link)}">LINEで送る</a></div>`
-  :`<p class="sub">部屋を作った人がスタートするのを待ってね</p>`}</div>
-  <div class="panel"><h2 style="margin-top:0">参加メンバー（${v.players.length}/6）</h2>${v.players.map((p,i)=>`<div class="prow">${gate(i)}<b style="flex:1">${esc(p.n)}</b><span class="sub">${i===0?"部屋主":""}${i===v.me?"（あなた）":""}</span></div>`).join("")}</div>
-  ${isHost?`<div class="panel"><h2 style="margin-top:0">何周する？</h2><p class="sub">全員が同じ回数ずつ親をやる</p><div class="seg">${LAPS.map(l=>`<button class="chip ${v.laps===l?"on":""}" data-act="olaps" data-l="${l}">${lapName(l)}</button>`).join("")}</div></div>`
-  :`<p class="sub" style="margin-top:14px">${v.laps>0?`${v.laps}周（1周＝全員が1回ずつ親）`:"終わるまで続ける"}の予定</p>`}`;
+  const isHost=N.role==="host",link=location.origin+location.pathname+"?room="+v.code,key="lobby"+v.code+(isHost?"h":"g");
+  if(app.dataset.view!==key){
+    app.innerHTML=`<div class="title"><span class="race">部屋コード</span><div class="code">${esc(v.code)}</div>
+    ${isHost?`<p class="sub">このリンクを送ると、友達がそのまま入れる</p><div class="link">${esc(link)}</div>
+    <div class="seg"><button class="chip" data-act="copy" id="copyB">リンクをコピー</button><a class="chip" href="https://line.me/R/msg/text/?${encodeURIComponent("価値観ダービーやろう！ "+link)}">LINEで送る</a></div>`
+    :`<p class="sub">部屋を作った人がスタートするのを待ってね</p>`}</div>
+    <div id="lobbyDyn"></div>
+    <div class="panel" id="addForm"><h2 style="margin-top:0">お題を追加する</h2><p class="sub">ここで書いたお題は、このゲームで先に出る。選択肢は4〜7個</p>
+    <div class="cust"><input class="in" data-dr="q" maxlength="40" placeholder="お題（例：〇〇といえば？）" value="${esc(dr.q)}">
+    ${Array.from({length:7},(_,i)=>`<div class="prow">${gate(i)}<input class="in" data-dr="o${i}" maxlength="20" placeholder="選択肢${i+1}${i>=4?"（なくてもOK）":""}" value="${esc(dr.o[i])}"></div>`).join("")}
+    <label class="chk"><input type="checkbox" id="tsave" ${dr.save?"checked":""}> 終わったあとも「みんなのお題」に残す</label>
+    <p class="sub" id="tmsg">${esc(addMsg)}</p><button class="btn ghost" data-act="taddroom">このお題を追加</button></div></div>`;
+    app.dataset.view=key;
+  }
+  const lvn=v.levels.map(l=>(LV.find(x=>x[0]===l)||[])[1]).filter(Boolean).join("・");
+  document.getElementById("lobbyDyn").innerHTML=`<div class="panel"><h2 style="margin-top:0">参加メンバー（${v.players.length}/6）</h2>${v.players.map((p,i)=>`<div class="prow">${gate(i)}<b style="flex:1">${esc(p.n)}</b><span class="sub">${i===0?"部屋主":""}${i===v.me?"（あなた）":""}</span></div>`).join("")}</div>
+  ${isHost?`<div class="panel"><h2 style="margin-top:0">何周する？</h2><p class="sub">1周＝全員が1回ずつ親をやる</p><div class="seg">${LAPS.map(l=>`<button class="chip ${v.laps===l?"on":""}" data-act="olaps" data-l="${l}">${lapName(l)}</button>`).join("")}</div></div>`
+  :`<p class="sub" style="margin-top:14px">${v.laps>0?`${v.laps}周（1周＝全員が1回ずつ親）`:"終わるまで続ける"}の予定</p>`}
+  <p class="sub">お題の種類：${esc(lvn)}</p>
+  ${v.rt.length?`<div class="panel"><h2 style="margin-top:0">この部屋で追加されたお題（${v.rt.length}）</h2><ul class="clist">${v.rt.map(t=>`<li><span>${esc(t.q)}<br><span class="sub">${esc(t.by||"だれか")}さん</span></span></li>`).join("")}</ul></div>`:""}`;
   dockSet(isHost?`<button class="btn" data-act="ostart" ${v.players.length<2?"disabled":""}>${v.players.length<2?"友達が入るのを待ってる…":"出走！"}</button>`:"");
 }
 function oPick(v){
@@ -539,6 +571,7 @@ function renderOnline(){
 /* ---------- 描画と操作 ---------- */
 let lastView="";
 function render(){
+  if(!(V&&V.phase==="lobby"))app.dataset.view="";
   quitArm=false;quitB.textContent=V?"抜ける":"やめる";quitB.classList.remove("warn");
   const vk=V?V.phase+V.round:(S?S.phase+S.round:"");
   if(V){renderOnline()}
@@ -559,9 +592,11 @@ function act(a,d,el){
   case"laps":setup.laps=+d.l;break;
   case"mix":setup.mix=!setup.mix;break;
   case"lv":{const l=+d.l,i=setup.levels.indexOf(l);if(i>=0){if(setup.levels.length>1)setup.levels.splice(i,1)}else setup.levels.push(l);setup.levels.sort();break}
-  case"cadd":{const q=document.getElementById("cq").value.trim(),o=Array.from({length:7},(_,i)=>document.getElementById("co"+i).value.trim());
-    if(!q||o.some(x=>!x)){document.getElementById("cmsg").textContent="お題と選択肢7つを全部うめてね";return}
-    custom.push({q,o});store.set("kd-custom",custom);break}
+  case"cadd":{const q=document.getElementById("cq").value.trim(),o=Array.from({length:7},(_,i)=>document.getElementById("co"+i).value.trim()).filter(Boolean);
+    if(!q||o.length<4){document.getElementById("cmsg").textContent="お題と、選択肢を4つ以上書いてね";return}
+    custom.push({q,o});store.set("kd-custom",custom);
+    const sh=document.getElementById("cshare");if(sh&&sh.checked)sharePub({q,o,by:(setup.me||setup.names.find(n=>n.trim())||"だれか").trim()});break}
+  case"pdel":{if(pubArm!==d.id){pubArm=d.id;break}pubArm="";const db=getDb();if(db)db.ref("pub/"+d.id).remove();break}
   case"cdel":custom.splice(+d.i,1);store.set("kd-custom",custom);break;
   case"create":hostCreate();return;
   case"join":guestJoin();return;
@@ -585,6 +620,11 @@ function act(a,d,el){
     try{navigator.clipboard.writeText(link).then(()=>{el.textContent="コピーした"},()=>{el.textContent="コピーできなかった"})}catch(e){el.textContent="コピーできなかった"}return}
   case"olaps":send({t:"laps",l:+d.l});return;
   case"oendlap":send({t:"endlap"});return;
+  case"taddroom":{const q=dr.q.trim(),o=dr.o.map(x=>x.trim()).filter(Boolean),m=document.getElementById("tmsg");
+    if(!q||o.length<4){m.textContent="お題と、選択肢を4つ以上書いてね";return}
+    const t={q:q.slice(0,40),o:o.slice(0,7).map(x=>x.slice(0,20)),by:(setup.me||"だれか").slice(0,10)};
+    if(N)N.ref.child("topics").push(t).catch(()=>{});if(dr.save)sharePub(t);
+    dr={q:"",o:["","","","","","",""],save:dr.save};addMsg=`「${t.q}」を追加した！`;app.dataset.view="";renderOnline();return}
   case"ostart":send({t:"start"});return;
   case"oreroll":send({t:"reroll"});return;
   case"opick":if(sel.length<3)return;editing=false;send({t:"pick",sel:sel.slice()});if(N&&N.role!=="host")renderOnline();return;
@@ -600,7 +640,9 @@ function act(a,d,el){
 }
 app.addEventListener("input",e=>{const t=e.target;if(t.dataset.nm!==undefined){setup.names[+t.dataset.nm]=t.value;store.set("kd-setup",setup)}
   else if(t.dataset.me){setup.me=t.value;store.set("kd-setup",setup)}
-  else if(t.id==="rc"){t.value=t.value.toUpperCase();setup.code=t.value}});
+  else if(t.id==="rc"){t.value=t.value.toUpperCase();setup.code=t.value}
+  else if(t.dataset.dr){const k=t.dataset.dr;if(k==="q")dr.q=t.value;else dr.o[+k.slice(1)]=t.value}});
+app.addEventListener("change",e=>{if(e.target.id==="tsave")dr.save=e.target.checked});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&!b.disabled&&b.tagName!=="A")act(b.dataset.act,b.dataset,b)});
 quitB.addEventListener("click",()=>{if(!quitArm){quitArm=true;quitB.textContent=V?"本当に抜ける？":"本当にやめる？";quitB.classList.add("warn");return}
   if(V){if(N&&N.role==="host"){try{N.ref.remove()}catch(e){}store.set("kd-host",null)}leave();netMsg="";setup.tab="online"}S={phase:"setup"};render()});
@@ -608,7 +650,7 @@ window.addEventListener("beforeunload",e=>{if(N&&N.role==="host"&&H&&H.players.l
 function setTheme(t){document.documentElement.dataset.theme=t;themeB.textContent=t==="dark"?"ライト":"ダーク";store.set("kd-theme",t)}
 themeB.addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
 setTheme(store.get("kd-theme","light"));
-function start(d){S=d&&d.phase?d:store.get("kd-game",null)||{phase:"setup"};if(S.phase==="pick")S.phase="pass";if(joinCode)S={phase:"setup"};render()}
+function start(d){setTimeout(loadPub,0);S=d&&d.phase?d:store.get("kd-game",null)||{phase:"setup"};if(S.phase==="pick")S.phase="pass";if(joinCode)S={phase:"setup"};render()}
 try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
