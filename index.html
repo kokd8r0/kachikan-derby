@@ -179,6 +179,15 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:#fff;ba
 .code.word{font-size:clamp(34px,11vw,56px);letter-spacing:.02em;overflow-wrap:anywhere}
 .x.ed{margin-right:6px;font-size:16px}.x.ed.on{outline:3px solid #1e8e4e;outline-offset:1px}
 .rdy{font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--line,#e5ece7);color:var(--sub,#667)}.rdy.on{background:#1e8e4e;color:#fff}
+.knbig{margin:6px 0;font-size:15px;line-height:1.5}
+.kn{margin-top:14px;padding-top:10px;border-top:1px solid var(--line,#e2e8e4)}
+.knh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.knh .sub{margin:0}
+.knr{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}
+.knn{width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.knb{flex:1;height:10px;border-radius:99px;background:var(--line,#e2e8e4);overflow:hidden}
+.knb i{display:block;height:100%;background:#9cc9ad;border-radius:99px}
+.knr.top .knb i{background:#1e8e4e}.knr.top .knn{font-weight:900}
+.knr b{width:3em;text-align:right}
 @media(prefers-reduced-motion:reduce){.runner,.brow{animation:none}}
 </style>
 </head>
@@ -400,7 +409,24 @@ let pubOpen=false;
 function pubList(ed){return `<details class="publist" ${pubOpen?"open":""}><summary>みんなのお題を見る（${pubTopics.length}）</summary>${ed?`<p class="sub">部屋主は✎で直せる</p>`:""}<ul class="clist">${pubTopics.map(t=>`<li><span>${esc(t.q)}</span>${ed?`<button class="x ed ${dr.pedit===t.id?"on":""}" data-act="pedit" data-id="${esc(t.id)}" aria-label="直す">✎</button>`:""}</li>`).join("")||`<li><span class="sub">まだない</span></li>`}</ul></details>`}
 document.addEventListener("toggle",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("publist"))pubOpen=t.open},true);
 function sharePub(t){const d=getDb();if(!d)return;try{d.ref("pub").push({q:t.q,o:t.o,t:firebase.database.ServerValue.TIMESTAMP})}catch(e){}}
-function applyScores(st){for(const pi of others(st))if(st.preds[pi])st.players[pi].s+=judge(st.preds[pi],st.ans)[1]}
+function applyScores(st){const par=parentOf(st),k="p"+par;for(const pi of others(st))if(st.preds[pi]){const pt=judge(st.preds[pi],st.ans)[1],p=st.players[pi];p.s+=pt;p.u=p.u||{};const e=p.u[k]||[0,0];p.u[k]=[e[0]+pt,e[1]+1]}}
+const PMAX=9;
+function knowHTML(ps){
+  const rate=(i,j)=>{const e=ps[i]&&ps[i].u&&ps[i].u["p"+j];return e&&e[1]?{r:Math.round(e[0]/(e[1]*PMAX)*100),n:e[1]}:null};
+  const pairs=[];ps.forEach((_,j)=>ps.forEach((_,i)=>{if(i!==j){const x=rate(i,j);if(x)pairs.push({i,j,...x})}}));
+  if(!pairs.length)return"";
+  const best=Math.max(...pairs.map(x=>x.r)),bp=pairs.filter(x=>x.r===best);
+  const mut=[];ps.forEach((_,a)=>ps.forEach((_,b)=>{if(a<b){const x=rate(a,b),y=rate(b,a);if(x&&y)mut.push({a,b,r:Math.round((x.r+y.r)/2)})}}));
+  const mb=mut.length?Math.max(...mut.map(x=>x.r)):-1,mp=mut.filter(x=>x.r===mb);
+  const nm=i=>esc(ps[i].n);
+  const cards=ps.map((_,j)=>{const l=pairs.filter(x=>x.j===j).sort((a,b)=>b.r-a.r);if(!l.length)return"";
+    return `<div class="kn"><div class="knh">${gate(j)}<b>${nm(j)}</b><span class="sub">のことをわかってる順</span></div>${l.map((x,k)=>`<div class="knr ${x.r===l[0].r&&x.r>0?"top":""}"><span class="knn">${nm(x.i)}</span><span class="knb"><i style="width:${x.r}%"></i></span><b>${x.r}%</b></div>`).join("")}</div>`}).join("");
+  return `<div class="panel"><h2 style="margin-top:0">だれがだれをわかってる？</h2>
+  <p class="sub" style="margin-top:0">理解度＝その人が親のときに取った点 ÷ 取れた最高点（1問9点）</p>
+  ${bp.map(x=>`<p class="knbig">🔍 ${nm(x.j)}のことをいちばんわかってたのは <b>${nm(x.i)}</b>（${x.r}%）</p>`).slice(0,3).join("")}
+  ${mb>=0?mp.slice(0,2).map(x=>`<p class="knbig">🤝 両想いコンビ <b>${nm(x.a)}</b> と <b>${nm(x.b)}</b>（おたがい平均${x.r}%）</p>`).join(""):""}
+  ${cards}</div>`;
+}
 function qHTML(t){const n=(LV.find(x=>x[0]===t.lv)||[])[1];const tag=t.room?`<span class="lvtag lv0">この部屋のお題</span>`:t.lv===0?`<span class="lvtag lv0">みんなのお題</span>`:t.lv>1?`<span class="lvtag lv${t.lv}">${n}</span>`:"";return `<div class="q">${esc(t.q)}${tag?" "+tag:""}</div>`}
 function gate(i){const g=GATE[i];return `<span class="gate" style="--g:${g[0]};--gi:${g[1]}">${i+1}</span>`}
 function dockSet(h){dockIn.innerHTML=h;dock.hidden=!h;requestAnimationFrame(()=>{app.style.paddingBottom=((dock.hidden?0:dock.offsetHeight)+40)+"px"})}
@@ -571,7 +597,7 @@ function vAll(){
 function vReveal(){showReveal(revealHTML(S,-1),S,-1);dockSet(`<button class="btn" data-act="next">${isLast(S)?"最終結果へ":"次の親へ"}</button>${endBtn(S,"endlap")}`)}
 function finalHTML(st,me){
   const top=Math.max(...st.players.map(p=>p.s)),w=st.players.filter(p=>p.s===top).map(p=>esc(p.n)).join("・");
-  return `<div class="turf" aria-hidden="true" style="height:120px"></div><div class="title"><span class="race">${st.cut?"途中で終了":lapsDone(st)+"周 終了"}</span><h1 style="margin-top:12px">${top>0?`優勝は ${w}`:"まだだれも点が入っていない"}</h1></div>${scoreHTML(st.players,me)}`;
+  return `<div class="turf" aria-hidden="true" style="height:120px"></div><div class="title"><span class="race">${st.cut?"途中で終了":lapsDone(st)+"周 終了"}</span><h1 style="margin-top:12px">${top>0?`優勝は ${w}`:"まだだれも点が入っていない"}</h1></div>${scoreHTML(st.players,me)}${knowHTML(st.players)}`;
 }
 function vFinal(){app.innerHTML=finalHTML(S,-1);dockSet(`<button class="btn" data-act="again">同じメンバーでもう一回</button><button class="btn ghost" data-act="home">メンバーを変える</button>`)}
 
@@ -666,8 +692,8 @@ function hostAct(pi,d){
     if(t&&q&&o.length>=4&&(isHost||t.c===h.players[pi].cid)){t.q=q;t.o=o;try{N.ref.child("topics/"+d.id).update({q,o})}catch(e){}}break}
   case"rtdel":{const k=h.roomTopics.findIndex(t=>t.id===d.id);if(k>=0&&(isHost||h.roomTopics[k].c===h.players[pi].cid)){h.roomTopics.splice(k,1);N.ref.child("topics/"+d.id).remove()}break}
   case"ok":if(h.phase==="reveal"){h.ok=h.ok||{};h.ok[pi]=true;maybeNext()}break;
-  case"again":if(isHost&&h.phase==="final"){h.round=0;h.cut=false;h.endLap=0;h.players.forEach(p=>p.s=0);promote();newRace()}break;
-  case"abort":if(isHost&&h.phase!=="lobby"){h.phase="lobby";h.round=0;h.endLap=0;h.ans=null;h.preds={};h.ok={};h.topic=null;h.players.forEach(p=>p.s=0);
+  case"again":if(isHost&&h.phase==="final"){h.round=0;h.cut=false;h.endLap=0;h.players.forEach(p=>{p.s=0;p.u={}});promote();newRace()}break;
+  case"abort":if(isHost&&h.phase!=="lobby"){h.phase="lobby";h.round=0;h.endLap=0;h.ans=null;h.preds={};h.ok={};h.topic=null;h.players.forEach(p=>{p.s=0;p.u={}});
     for(let k=h.players.length-1;k>0;k--)if(!h.players[k].on){N.ref.child("map/"+h.players[k].cid).remove();h.players.splice(k,1)}promote();remap()}break;
   case"finish":if(isHost&&(h.phase==="pick"||h.phase==="reveal")){h.phase="final";h.cut=true;h.ans=null;h.preds={};h.ok={}}break;
   default:return;
@@ -684,7 +710,7 @@ function maybeReveal(){const h=H;if(h.ans&&others(h).every(i=>h.preds[i]||!h.pla
 function viewFor(i){
   const h=H,par=h.players.length?parentOf(h):0,rv=h.phase==="reveal"||h.phase==="final";
   return {cut:!!h.cut,word:h.word||"",specs:(h.specs||[]).filter(x=>x.on).map(x=>x.n),levels:h.levels||[1,2],phase:h.phase,code:N.code,me:i,laps:h.laps,endLap:h.endLap||0,round:h.round,topic:h.topic,
-    players:h.players.map((p,k)=>({n:p.n,s:p.s,on:p.on,done:h.phase==="pick"&&(k===par?!!h.ans:!!h.preds[k]),ok:h.phase==="reveal"&&!!(h.ok&&h.ok[k]),rd:h.phase==="lobby"&&!!(h.ready&&h.ready[p.cid])})),
+    players:h.players.map((p,k)=>({n:p.n,s:p.s,u:h.phase==="final"?(p.u||{}):{},on:p.on,done:h.phase==="pick"&&(k===par?!!h.ans:!!h.preds[k]),ok:h.phase==="reveal"&&!!(h.ok&&h.ok[k]),rd:h.phase==="lobby"&&!!(h.ready&&h.ready[p.cid])})),
     ans:rv?h.ans:null,preds:rv?h.preds:{},rt:(h.roomTopics||[]).map(t=>({id:t.id,q:t.q,o:t.o,used:(h.usedRoom||[]).includes(t.id),mine:i>=0&&!!h.players[i]&&t.c===h.players[i].cid})),rtOrder:h.rtOrder||"first",mySel:i<0?null:h.phase==="pick"?(i===par?h.ans:(h.preds[i]||null)):null};
 }
 function normV(v){v.specs=v.specs||[];v.rt=v.rt||[];v.levels=v.levels||[1,2];v.preds=v.preds||{};v.ans=v.ans||null;v.mySel=v.mySel||null;v.topic=v.topic||null;v.players=v.players||[];return v}
@@ -866,7 +892,7 @@ function act(a,d,el){
   case"reveal":applyScores(S);S.phase="reveal";break;
   case"next":if(advance(S))S.phase="final";else{S.phase="topic";drawTopic(S)}break;
   case"endlap":S.endLap=S.endLap>0?0:Math.floor(S.round/S.players.length)+1;break;
-  case"again":S.players.forEach(p=>p.s=0);S.round=0;S.endLap=0;S.phase="topic";drawTopic(S);break;
+  case"again":S.players.forEach(p=>{p.s=0;p.u={}});S.round=0;S.endLap=0;S.phase="topic";drawTopic(S);break;
   case"home":S={phase:"setup"};break;
   /* オンライン */
   case"copy":{const link=location.origin+location.pathname+"?room="+V.code;
