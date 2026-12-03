@@ -191,6 +191,15 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:#fff;ba
 .rrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line,#e2e8e4);font-size:14px}
 .rrow b{font-size:16px}.rrow .sub{margin:0}
 details.kn summary{cursor:pointer;padding:4px 0}
+#intro{position:fixed;inset:0;z-index:1000;overflow:hidden;pointer-events:auto}
+#intro[hidden]{display:none}
+#intro .icur{position:absolute;top:0;bottom:0;width:50.5%;background:linear-gradient(90deg,rgba(0,0,0,.10),rgba(255,255,255,.08) 18%,rgba(0,0,0,.08) 36%,rgba(255,255,255,.08) 54%,rgba(0,0,0,.08) 72%,rgba(255,255,255,.06) 90%),#1e8e4e;transform:translateX(-101%)}
+#intro .icur.l{left:0;box-shadow:inset -4px 0 0 #ffd84a}
+#intro .icur.r{right:0;transform:translateX(101%);box-shadow:inset 4px 0 0 #ffd84a}
+#intro .istamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#ffd84a;color:#17321f;font:900 clamp(34px,10vw,48px)/1.1 "Dela Gothic One",sans-serif;padding:12px 28px;border-radius:16px;border:4px solid #17321f;opacity:0;white-space:nowrap}
+#intro .ireel{position:absolute;left:50%;top:50%;width:min(560px,calc(100% - 32px));margin-left:calc(min(560px,calc(100% - 32px)) / -2);transform:translateY(-50%);background:#fff;color:#17321f;border-radius:18px;padding:16px;box-shadow:0 5px 0 #0e5c30;opacity:0;overflow:hidden;font:clamp(24px,6.4vw,32px)/1.3 "Dela Gothic One",sans-serif;text-wrap:balance;min-height:2.6em}
+#intro .ireel span{display:inline-block}
+#intro .iflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.runner,.brow{animation:none}}
 </style>
 </head>
@@ -462,12 +471,17 @@ function trackHTML(st,me,gain){const mx=Math.max(1,...st.players.map(p=>p.s));
     return `<div class="lane"><span class="ln">${esc(p.n)}${p.i===me?"<small>（あなた）</small>":""}</span><div class="rail"><span class="horse" data-from="${fr}" data-to="${to}" style="left:calc(${to}% * .86)">${gate(p.i)}</span></div><span class="lp">${p.s}<small>点</small>${p.g?`<i>+${p.g}</i>`:""}</span></div>`}).join("")}</div>`}
 let muted=store.get("kd-mute",false),ac=null;
 function snd(type,at){if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();const t=ac.currentTime+(at||0);
+  const noiz=(d,ft,f0,f1,v)=>{const b=ac.createBuffer(1,Math.floor(ac.sampleRate*d),ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=b;f.type=ft;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*.3);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(ac.destination);n.start(t)};
   const tone=(f,d,st,ty,v)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty||"sine";o.frequency.value=f;g.gain.setValueAtTime(0.0001,t+st);g.gain.linearRampToValueAtTime(v||.14,t+st+.01);g.gain.exponentialRampToValueAtTime(.0001,t+st+d);o.connect(g).connect(ac.destination);o.start(t+st);o.stop(t+st+d+.05)};
   if(type==="tick"){tone(660,.1,0,"triangle");tone(990,.12,.06,"triangle",.1)}
   if(type==="stamp")tone(196,.16,0,"square",.07);
   if(type==="fan")[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i>3?.5:.22,i*.11,"triangle",.13));
   if(type==="small")[659,880].forEach((f,i)=>tone(f,.2,i*.1,"triangle",.11));
   if(type==="boo"){tone(180,.45,0,"sawtooth",.07);tone(130,.6,.3,"sawtooth",.07)}
+  if(type==="bang"){const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.35);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.42);noiz(.16,"lowpass",1800,1800,.45)}
+  if(type==="whoosh")noiz(.5,"bandpass",400,3500,.4);
+  if(type==="click")tone(1400,.03,0,"square",.05);
+  if(type==="shine")[1047,1319,1568,2093].forEach((f,i)=>tone(f,.45,i*.05,"sine",.08));
   if(type==="gallop")for(let i=0;i<6;i++)tone(i%2?140:110,.06,i*.13,"square",.05);
 }catch(e){}}
 document.addEventListener("pointerdown",()=>{if(!muted){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){}}},{passive:true});
@@ -475,6 +489,41 @@ function horses(anim){document.querySelectorAll(".horse").forEach(h=>{const fr=+
   if(!anim){h.style.transition="none";h.style.left=`calc(${to}% * .86)`;return}
   h.style.transition="none";h.style.left=`calc(${fr}% * .86)`;void h.offsetWidth;
   setTimeout(()=>{h.style.transition="left 1.6s cubic-bezier(.3,.1,.2,1)";h.style.left=`calc(${to}% * .86)`},3200)})}
+
+/* ---------- お題が出るときの演出（幕あき＋スロット） ---------- */
+let introKey="",introRun=0;
+const introEl=document.createElement("div");introEl.id="intro";introEl.hidden=true;
+introEl.innerHTML=`<div class="icur l"></div><div class="icur r"></div><div class="istamp">お題！</div><div class="ireel"><span></span></div><div class="iflash"></div>`;
+document.body.appendChild(introEl);
+function introGate(key,q,cb){if(key===introKey)return false;introKey=key;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){return false}
+  playIntro(q,cb);return true}
+function playIntro(q,cb){
+  const my=++introRun,ok=()=>my===introRun;
+  const W=ms=>new Promise(r=>setTimeout(r,ms));
+  const $i=c=>introEl.querySelector(c),L=$i(".icur.l"),R=$i(".icur.r"),St=$i(".istamp"),Rl=$i(".ireel"),Rt=$i(".ireel span"),Fl=$i(".iflash");
+  const A=(el,kf,d,e,dl)=>el.animate(kf,{duration:d,easing:e||"ease",fill:"both",delay:dl||0});
+  const shake=()=>A(introEl,[{transform:"translate(0,0)"},{transform:"translate(-5px,3px)"},{transform:"translate(4px,-3px)"},{transform:"translate(0,0)"}],200,"ease",130);
+  const pool=TOPICS.map(t=>t.q||t[0]).filter(x=>x&&x!==q);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  [introEl,L,R,St,Rl,Rt,Fl].forEach(e=>e.getAnimations().forEach(a=>a.cancel()));
+  introEl.hidden=false;Rt.textContent="";
+  (async()=>{try{
+    snd("whoosh");A(L,[{transform:"translateX(-101%)"},{transform:"translateX(0)"}],240,"ease-in");A(R,[{transform:"translateX(101%)"},{transform:"translateX(0)"}],240,"ease-in");
+    await W(250);if(!ok())return;cb();
+    snd("bang");A(St,[{opacity:0,transform:"translate(-50%,-50%) scale(2.4) rotate(-8deg)"},{opacity:1,transform:"translate(-50%,-50%) scale(.92) rotate(-4deg)",offset:.6},{opacity:1,transform:"translate(-50%,-50%) scale(1) rotate(-4deg)"}],240);shake();
+    await W(500);if(!ok())return;
+    A(St,[{opacity:1,transform:"translate(-50%,-50%) scale(1) rotate(-4deg)"},{opacity:0,transform:"translate(-50%,-50%) scale(.5) rotate(-4deg)"}],160,"ease-in");await W(120);if(!ok())return;
+    A(Rl,[{opacity:0,transform:"translateY(-50%) scale(.8)"},{opacity:1,transform:"translateY(-50%) scale(1)"}],160);
+    let k=0,gap=45;while(gap<190){Rt.textContent=pool[k%pool.length];k++;snd("click");A(Rt,[{transform:"translateY(-60%)",opacity:.3},{transform:"none",opacity:1}],Math.min(gap,120));await W(gap);if(!ok())return;gap*=1.22}
+    Rt.textContent=q;snd("bang");A(Rt,[{transform:"scale(1.6)",opacity:0},{transform:"scale(.92)",opacity:1,offset:.6},{transform:"scale(1)",opacity:1}],240);shake();A(Fl,[{opacity:0},{opacity:.6},{opacity:0}],180,"ease",130);
+    await W(480);if(!ok())return;
+    const tq=app.querySelector(".q"),rr=Rl.getBoundingClientRect();let dy=0;if(tq){const qr=tq.getBoundingClientRect();dy=(qr.top+qr.height/2)-(rr.top+rr.height/2)}
+    snd("whoosh");snd("shine");
+    A(L,[{transform:"translateX(0)"},{transform:"translateX(-101%)"}],440,"cubic-bezier(.6,0,.2,1)");A(R,[{transform:"translateX(0)"},{transform:"translateX(101%)"}],440,"cubic-bezier(.6,0,.2,1)");
+    A(Rl,[{transform:"translateY(-50%)",opacity:1},{transform:`translateY(calc(-50% + ${dy}px))`,opacity:1,offset:.75},{transform:`translateY(calc(-50% + ${dy}px))`,opacity:0}],520,"cubic-bezier(.6,0,.2,1)");
+    await W(530);if(!ok())return;introEl.hidden=true;
+  }catch(e){introEl.hidden=true;try{cb()}catch(_){}}})();
+}
 let fxKey="";
 function showReveal(html,st,me){const key=st.round+"|"+st.topic.q+"|"+(N?N.code:"L");const seen=fxKey===key;
   app.classList.toggle("noanim",seen);app.innerHTML=html;const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;horses(!seen&&!rm);if(!seen){fxKey=key;revealFx(st,me)}}
@@ -607,6 +656,7 @@ function startGame(){
   drawTopic(S);
 }
 function vTopic(){
+  if(introGate("l"+S.round+"|"+S.topic.q,S.topic.q,()=>render()))return;
   const p=S.players[parentOf(S)];
   app.innerHTML=`<span class="race">${prog(S)}</span><div class="who">親<b>${esc(p.n)}</b></div>
   ${qHTML(S.topic)}${optsHTML(S.topic,false)}<button class="btn ghost" data-act="reroll">別のお題にする</button>`;
@@ -834,6 +884,7 @@ function oLobby(v){
   if(v.me<0)dockSet("");else dockSet(`<button class="btn ${meRd?"ghost":""}" data-act="oready">${meRd?`準備OK！（${nRd}/${v.players.length}）　取り消す`:`準備OK（${nRd}/${v.players.length}）`}</button>${isHost&&v.players.length>=2?`<button class="linkbtn" data-act="ostart">全員そろわなくても出走する</button>`:""}`);
 }
 function oPick(v){
+  if(introGate("o"+v.round+"|"+v.topic.q,v.topic.q,()=>renderOnline()))return;
   const par=parentOf(v),me=v.me,isP=me===par,isHost=N.role==="host",pn=v.players[par].n;
   const k=v.round+"|"+v.topic.q;if(raceKey!==k){raceKey=k;sel=[];editing=false}
   const locked=v.mySel&&!editing,anyDone=v.players.some(p=>p.done);
@@ -850,7 +901,7 @@ function oPick(v){
   const tools=isHost?`${!v.players[par].on&&!v.players[par].done?`<button class="btn ghost" data-act="oskip">親がいないので、この人の番をとばす</button>`:""}
   ${v.players[par].done&&v.players.some((p,i)=>i!==par&&p.on&&!p.done)?`<button class="btn ghost" data-act="oforce">待たずに結果発表する</button>`:""}`:"";
   app.innerHTML=`<span class="race">${prog(v)}</span><div class="who">親<b>${esc(pn)}</b>${isP?"（あなた）":""}</div>
-  ${qHTML(v.topic)}${statusHTML(v)}${mid}${tools}`;
+  ${qHTML(v.topic)}${mid}${tools}<p class="sub" style="margin:18px 0 4px">みんなの状況</p>${statusHTML(v)}`;
   app.insertAdjacentHTML("beforeend",specLine(v)+hostMenu(v));
   dockSet(locked||me<0?"":`<button class="btn" data-act="opick" ${sel.length<3?"disabled":""}>${sel.length<3?`あと${3-sel.length}つ選んでね`:"これで決定"}</button>`);
 }
